@@ -1,0 +1,4 @@
+# Markdown files (notes, docs, README) stay on this computer and are not uploaded to GitHub.
+*.md
+# The portal README is the one exception.
+!/dahqaan-portal/README.md

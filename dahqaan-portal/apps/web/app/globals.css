@@ -1,0 +1,75 @@
+@import 'tailwindcss';
+
+/*
+ * Brand colours arrive at runtime from settings (see app/layout.tsx), so nothing here names a
+ * brand value. The fallbacks are neutral greys used only if the API is unreachable.
+ */
+:root {
+  --brand-primary: #333;
+  --brand-background: #fafafa;
+  --brand-highlight: #ddd;
+  --brand-secondary: #555;
+  --brand-chart-accent: #999;
+  --brand-text: #111;
+}
+
+@theme inline {
+  --color-primary: var(--brand-primary);
+  --color-ground: var(--brand-background);
+  --color-highlight: var(--brand-highlight);
+  --color-secondary: var(--brand-secondary);
+  --color-chart-accent: var(--brand-chart-accent);
+  --color-ink: var(--brand-text);
+  --color-surface: #fff;
+  --color-rule: color-mix(in oklab, var(--brand-text) 14%, var(--brand-background));
+  --color-muted: color-mix(in oklab, var(--brand-text) 68%, var(--brand-background));
+  --color-danger: #a3261a;
+  --font-heading: var(--font-jost), system-ui, sans-serif;
+  --font-body: var(--font-source-sans), system-ui, sans-serif;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+body {
+  background: var(--brand-background);
+  color: var(--brand-text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  color: var(--brand-primary);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--brand-background);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}

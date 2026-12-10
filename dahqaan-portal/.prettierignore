@@ -1,0 +1,7 @@
+dist
+.next
+coverage
+pnpm-lock.yaml
+docs
+portal.config.yaml
+.preview

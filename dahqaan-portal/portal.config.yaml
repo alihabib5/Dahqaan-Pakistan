@@ -1,0 +1,43 @@
+# Seeds the portal once, on first run. After that, edit everything in the app.
+# Anything in [square brackets] is unset: the app shows an empty state and never invents a value.
+# Colours must be in quotes: in YAML a # starts a comment.
+
+ORG_NAME: Dahqaan Pakistan
+APP_NAME: Dahqaan Pakistan Portal
+SUPER_ADMIN_EMAILS: [alihabibraza09@gmail.com]
+TIMEZONE: Asia/Karachi
+CURRENCY: { code: PKR, prefix: 'Rs' }
+LANGUAGES: [en] # add ur after native review
+DATA_STORE: google_sheets # google_sheets | postgres
+HOSTING: vercel
+PAYMENT_METHODS: [Bank transfer, JazzCash, Easypaisa, Raast, Cash]
+EXPENSE_CATEGORIES:
+  [Transport, Storage, Packaging, Technology, Field team, Training, Relief, Production, Other]
+PUBLIC_TRANSPARENCY: true
+PUBLIC_DONATION_FORM: true
+MODULES:
+  [funding, expenses, activities, beneficiaries, documents, team, reports, farmers, customers, roadmap]
+PROJECTS:
+  - {
+      name: AgriConnect,
+      type: crowdfunding,
+      status: planned,
+      goal: [AMOUNT],
+      start: [YYYY-MM-DD],
+      end: [YYYY-MM-DD],
+      modules: all,
+    }
+  - { name: Zindagi Zameen Sey, type: programme, status: completed }
+  - { name: Zindagi Taleem Sey, type: programme, status: completed }
+  - { name: KIRAN, type: programme, status: active }
+  - { name: Flood Response, type: relief, status: [STATUS] }
+  - { name: The Bleak Yield, type: media, status: active }
+BRAND:
+  primary: '#064925'
+  background: '#F6EFDC'
+  highlight: '#F2B41D' # no white text on it
+  secondary: '#6B4423'
+  chart_accent: '#7FA650' # charts only
+  text: '#17211B'
+  heading_font: Jost
+  body_font: Source Sans 3
