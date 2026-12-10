@@ -4,33 +4,23 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { loadPortalConfig } from '@dahqaan/config';
 import { AppModule } from './app.module';
-import { MemoryAuditRepository } from './audit/adapters/memory-audit.repository';
 import { GoogleIdentityProvider } from './auth/identity-provider';
 import { configureApp } from './configure-app';
 import { loadEnv } from './env';
-import { MemoryKvStore, UpstashKvStore } from './infra/kv';
-import { MemoryUsersRepository } from './users/adapters/memory-users.repository';
+import { PgDb } from './infra/db';
 
 async function bootstrap(): Promise<void> {
   // Local development reads apps/api/.env; hosted environments set real variables instead.
   if (existsSync('.env')) process.loadEnvFile('.env');
   const env = loadEnv(process.env);
   const config = loadPortalConfig(env.PORTAL_CONFIG_PATH);
-  if (env.NODE_ENV === 'production') {
-    // shortcut: Phase 2 stores accounts in memory; production waits for the Supabase adapter (Phase 3).
-    throw new Error('Production needs the Supabase data adapter, which arrives in Phase 3.');
-  }
-  const kv =
-    env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN
-      ? new UpstashKvStore(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN)
-      : new MemoryKvStore();
+  // Migrations are a separate step (pnpm --filter @dahqaan/api migrate), never run at start-up.
+  const db = new PgDb(env.DATABASE_URL, env.DATABASE_CA_CERT);
   const app = await NestFactory.create<NestExpressApplication>(
     AppModule.create({
       env,
       config,
-      kv,
-      usersRepository: new MemoryUsersRepository(),
-      auditRepository: new MemoryAuditRepository(),
+      db,
       identityProvider: new GoogleIdentityProvider(
         env.GOOGLE_CLIENT_ID,
         env.GOOGLE_CLIENT_SECRET,

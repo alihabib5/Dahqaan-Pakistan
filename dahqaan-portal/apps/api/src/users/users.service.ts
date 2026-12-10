@@ -6,6 +6,7 @@ import { AuditService } from '../audit/audit.service';
 import { SessionService } from '../auth/session.service';
 import type { VerifiedIdentity } from '../auth/identity-provider';
 import { AppError } from '../common/app-error';
+import { ProjectsService } from '../projects/projects.service';
 import type { RequestContext } from '../common/request-context';
 import { withLock, type KvStore } from '../infra/kv';
 import { KV, PORTAL_CONFIG, USERS_REPOSITORY } from '../tokens';
@@ -47,10 +48,16 @@ export class UsersService implements OnModuleInit {
     @Inject(PORTAL_CONFIG) private readonly config: PortalConfig,
     private readonly sessions: SessionService,
     private readonly audit: AuditService,
+    private readonly projects: ProjectsService,
   ) {}
 
   /** Creates the Super Admins named in CONFIG, once. They bind to a Google account on first sign-in. */
   async onModuleInit(): Promise<void> {
+    // Under the lock, so instances starting together don't seed the same person twice.
+    await withLock(this.kv, LOCK, () => this.seedSuperAdmins());
+  }
+
+  private async seedSuperAdmins(): Promise<void> {
     for (const email of this.config.superAdminEmails) {
       if (await this.repo.findByEmail(email)) continue;
       const user = this.newUser({ email, name: email, googleSub: null, status: 'approved' });
@@ -202,7 +209,7 @@ export class UsersService implements OnModuleInit {
         (g) => g.role === body.role && g.projectId === body.projectId,
       );
       if (existing) return toUserDto(target.user, target.grants);
-      // shortcut: projectId is checked for shape only; Phase 3 checks the project exists.
+      if (body.projectId) await this.projects.assertAssignable(body.projectId);
       const grant = this.newGrant(userId, body.role, body.projectId, ctx.user.id);
       await this.repo.insertGrant(grant);
       await this.sessions.revokeAllForUser(userId);

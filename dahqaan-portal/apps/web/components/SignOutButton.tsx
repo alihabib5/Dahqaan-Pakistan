@@ -9,7 +9,7 @@ export function SignOutButton({
   variant = 'secondary',
 }: {
   csrfToken: string;
-  variant?: 'primary' | 'secondary';
+  variant?: 'onPrimary' | 'secondary';
 }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

@@ -26,7 +26,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       <div className="mt-auto flex flex-col gap-2 border-t border-white/20 pt-4 text-sm">
         <p className="font-semibold break-words">{me.user.name}</p>
         <p className="text-white/80">{roles}</p>
-        <SignOutButton csrfToken={me.csrfToken} variant="primary" />
+        <SignOutButton csrfToken={me.csrfToken} variant="onPrimary" />
       </div>
     </nav>
   );

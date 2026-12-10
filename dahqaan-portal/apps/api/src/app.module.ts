@@ -3,7 +3,8 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import type { PortalConfig } from '@dahqaan/config';
 import { LoggerModule } from 'nestjs-pino';
 import { ulid } from 'ulid';
-import type { AuditRepository } from './audit/audit.repository';
+import { PostgresAuditRepository } from './audit/adapters/postgres-audit.repository';
+import { AuditController } from './audit/audit.controller';
 import { AuditService } from './audit/audit.service';
 import { AccessGuard } from './auth/access.guard';
 import { AuthController } from './auth/auth.controller';
@@ -14,16 +15,27 @@ import { SessionsController } from './auth/sessions.controller';
 import { ErrorFilter } from './common/error.filter';
 import type { Env } from './env';
 import { HealthController } from './health/health.controller';
-import type { KvStore } from './infra/kv';
+import type { Db } from './infra/db';
+import { routesOf } from './openapi/openapi';
+import { OpenApiController } from './openapi/openapi.controller';
+import { PostgresKvStore } from './infra/kv';
+import { PostgresProjectsRepository } from './projects/adapters/postgres-projects.repository';
+import { ProjectsController } from './projects/projects.controller';
+import { ProjectsService } from './projects/projects.service';
+import { PostgresSettingsRepository } from './settings/adapters/postgres-settings.repository';
+import { SettingsController } from './settings/settings.controller';
+import { SettingsService } from './settings/settings.service';
 import {
   AUDIT_REPOSITORY,
   ENV,
   IDENTITY_PROVIDER,
   KV,
   PORTAL_CONFIG,
+  PROJECTS_REPOSITORY,
+  SETTINGS_REPOSITORY,
   USERS_REPOSITORY,
 } from './tokens';
-import type { UsersRepository } from './users/users.repository';
+import { PostgresUsersRepository } from './users/adapters/postgres-users.repository';
 import { UsersController } from './users/users.controller';
 import { UsersService } from './users/users.service';
 
@@ -31,14 +43,23 @@ import { UsersService } from './users/users.service';
 export interface AppDeps {
   env: Env;
   config: PortalConfig;
-  kv: KvStore;
-  usersRepository: UsersRepository;
-  auditRepository: AuditRepository;
+  /** Supabase in deployed environments; PGlite (in-process Postgres) in tests and the preview. */
+  db: Db;
   identityProvider: IdentityProvider;
 }
 
 /** Every controller; the deny-by-default test walks this list. */
-export const CONTROLLERS = [AuthController, SessionsController, UsersController, HealthController];
+export const CONTROLLERS = [
+  AuthController,
+  SessionsController,
+  UsersController,
+  ProjectsController,
+  SettingsController,
+  AuditController,
+  HealthController,
+  OpenApiController,
+];
+OpenApiController.routes = routesOf(CONTROLLERS);
 
 const REQUEST_ID = /^[\w-]{8,64}$/;
 
@@ -74,9 +95,11 @@ export class AppModule {
       providers: [
         { provide: ENV, useValue: deps.env },
         { provide: PORTAL_CONFIG, useValue: deps.config },
-        { provide: KV, useValue: deps.kv },
-        { provide: USERS_REPOSITORY, useValue: deps.usersRepository },
-        { provide: AUDIT_REPOSITORY, useValue: deps.auditRepository },
+        { provide: KV, useValue: new PostgresKvStore(deps.db) },
+        { provide: USERS_REPOSITORY, useValue: new PostgresUsersRepository(deps.db) },
+        { provide: AUDIT_REPOSITORY, useValue: new PostgresAuditRepository(deps.db) },
+        { provide: PROJECTS_REPOSITORY, useValue: new PostgresProjectsRepository(deps.db) },
+        { provide: SETTINGS_REPOSITORY, useValue: new PostgresSettingsRepository(deps.db) },
         { provide: IDENTITY_PROVIDER, useValue: deps.identityProvider },
         { provide: APP_GUARD, useClass: AccessGuard },
         { provide: APP_FILTER, useClass: ErrorFilter },
@@ -84,6 +107,8 @@ export class AppModule {
         AuthService,
         SessionService,
         UsersService,
+        ProjectsService,
+        SettingsService,
       ],
     };
   }

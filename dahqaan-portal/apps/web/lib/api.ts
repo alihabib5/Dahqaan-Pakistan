@@ -14,7 +14,8 @@ export async function apiGet<T extends z.ZodType>(
   path: string,
   schema: T,
 ): Promise<ApiResult<z.output<T>>> {
-  const origin = process.env.API_ORIGIN;
+  // On Vercel this is the "api" service binding, injected at runtime; locally it comes from .env.local.
+  const origin = process.env.API_ORIGIN?.replace(/\/$/, '');
   if (!origin) throw new Error('API_ORIGIN is not set');
   const cookieHeader = (await cookies()).toString();
   try {

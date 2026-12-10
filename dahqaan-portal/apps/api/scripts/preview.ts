@@ -7,12 +7,11 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { loadPortalConfig } from '@dahqaan/config';
 import { AppModule } from '../src/app.module';
-import { MemoryAuditRepository } from '../src/audit/adapters/memory-audit.repository';
 import type { IdentityProvider, VerifiedIdentity } from '../src/auth/identity-provider';
 import { configureApp } from '../src/configure-app';
 import { loadEnv } from '../src/env';
-import { MemoryKvStore } from '../src/infra/kv';
-import { MemoryUsersRepository } from '../src/users/adapters/memory-users.repository';
+import { migrate } from '../src/infra/migrations';
+import { PgliteDb } from '../test/pglite-db';
 
 class PreviewIdentityProvider implements IdentityProvider {
   private readonly nonces = new Map<string, string>();
@@ -44,13 +43,14 @@ async function main(): Promise<void> {
   if (env.NODE_ENV === 'production') throw new Error('Preview never runs in production.');
   const asFile = process.env.PREVIEW_AS_FILE;
   if (!asFile) throw new Error('Set PREVIEW_AS_FILE');
+  // In-process Postgres: the real SQL, no database account needed, gone when the preview stops.
+  const db = PgliteDb.create();
+  await migrate(db);
   const app = await NestFactory.create<NestExpressApplication>(
     AppModule.create({
       env,
       config: loadPortalConfig(env.PORTAL_CONFIG_PATH),
-      kv: new MemoryKvStore(),
-      usersRepository: new MemoryUsersRepository(),
-      auditRepository: new MemoryAuditRepository(),
+      db,
       identityProvider: new PreviewIdentityProvider(env.APP_ORIGIN, asFile),
     }),
     { bufferLogs: true, bodyParser: false },

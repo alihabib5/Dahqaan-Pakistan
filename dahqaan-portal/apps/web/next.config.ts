@@ -1,13 +1,16 @@
 import type { NextConfig } from 'next';
 
-const apiOrigin = process.env.API_ORIGIN;
-if (!apiOrigin) throw new Error('API_ORIGIN is not set (for example http://localhost:4000)');
+// Set in apps/web/.env.local for local runs. On Vercel it is unset at build time: Vercel's own
+// top-level rewrite sends /api/* to the api service, so this app needs no rewrite there.
+const apiOrigin = process.env.API_ORIGIN?.replace(/\/$/, '');
 
 const config: NextConfig = {
   poweredByHeader: false,
-  // The browser only ever talks to this origin; the API sits behind this rewrite (ADR 0005).
+  // The browser only ever talks to this origin; the API sits behind a same-origin rewrite (ADR 0005).
   rewrites: () =>
-    Promise.resolve([{ source: '/api/v1/:path*', destination: `${apiOrigin}/api/v1/:path*` }]),
+    Promise.resolve(
+      apiOrigin ? [{ source: '/api/v1/:path*', destination: `${apiOrigin}/api/v1/:path*` }] : [],
+    ),
   headers: () =>
     Promise.resolve([
       {

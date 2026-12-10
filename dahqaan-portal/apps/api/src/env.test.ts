@@ -1,3 +1,6 @@
+import { writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadEnv } from './env';
 
@@ -6,6 +9,7 @@ const base = {
   GOOGLE_CLIENT_ID: 'id',
   GOOGLE_CLIENT_SECRET: 'secret',
   HASH_SECRET: 'h'.repeat(32),
+  DATABASE_URL: 'postgresql://u:p@db.example.org:6543/postgres',
 };
 
 describe('loadEnv', () => {
@@ -24,7 +28,18 @@ describe('loadEnv', () => {
     );
   });
 
-  it('requires the shared store in production', () => {
-    expect(() => loadEnv({ ...base, NODE_ENV: 'production' })).toThrow(/UPSTASH/);
+  it('requires a Postgres connection string', () => {
+    expect(() => loadEnv({ ...base, DATABASE_URL: 'mysql://x' })).toThrow(/DATABASE_URL/);
+  });
+
+  it('reads the database certificate as text or from a file', () => {
+    const pem = '-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----\n';
+    expect(loadEnv({ ...base, DATABASE_CA_CERT: pem }).DATABASE_CA_CERT).toBe(pem);
+    const file = join(tmpdir(), `ca-${process.pid}.crt`);
+    writeFileSync(file, pem);
+    expect(loadEnv({ ...base, DATABASE_CA_CERT: file }).DATABASE_CA_CERT).toBe(pem);
+    expect(() => loadEnv({ ...base, DATABASE_CA_CERT: './missing.crt' })).toThrow(
+      /DATABASE_CA_CERT/,
+    );
   });
 });

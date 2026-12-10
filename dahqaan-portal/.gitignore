@@ -11,3 +11,7 @@ next-env.d.ts
 playwright-report
 test-results
 .preview
+# Database certificates stay on each computer
+*.crt
+# Google service account keys stay on each computer
+*service-account*.json

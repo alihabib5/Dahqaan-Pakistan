@@ -8,7 +8,7 @@ SUPER_ADMIN_EMAILS: [alihabibraza09@gmail.com]
 TIMEZONE: Asia/Karachi
 CURRENCY: { code: PKR, prefix: 'Rs' }
 LANGUAGES: [en] # add ur after native review
-DATA_STORE: google_sheets # google_sheets | postgres
+DATA_STORE: postgres # Supabase (Postgres); Google Sheets was replaced
 HOSTING: vercel
 PAYMENT_METHODS: [Bank transfer, JazzCash, Easypaisa, Raast, Cash]
 EXPENSE_CATEGORIES:

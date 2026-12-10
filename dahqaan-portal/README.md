@@ -36,18 +36,25 @@ The design documents are kept by the team outside this repository.
 You need Node 24 or newer, pnpm, a Google Cloud OAuth client and a Supabase project.
 
 1. Copy `.env.example` to `apps/api/.env`, and put `API_ORIGIN=http://localhost:4000` in `apps/web/.env.local`. Fill in the values. Never commit either file: git ignores them.
-2. Check `portal.config.yaml`. Anything in `[square brackets]` counts as "not set" and shows as empty in the app. Colours must be in quotes, because in YAML a `#` starts a comment.
-3. Install and start:
+2. Download Supabase's certificate (Supabase → Database → Settings → SSL Configuration), save it in `apps/api`, and set `DATABASE_CA_CERT` to its file name. The portal refuses to connect without it, so nobody can pretend to be your database.
+3. Check `portal.config.yaml`. Anything in `[square brackets]` counts as "not set" and shows as empty in the app. Colours must be in quotes, because in YAML a `#` starts a comment.
+4. Install, then create the database tables (safe to run again; it only adds what is missing):
 
 ```powershell
 pnpm install
 ```
 
 ```powershell
+pnpm --filter @dahqaan/api migrate
+```
+
+5. Start:
+
+```powershell
 pnpm dev
 ```
 
-4. Open http://localhost:3000.
+6. Open http://localhost:3000.
 
 The first run checks the config and seeds the app; if something is wrong it lists every problem and stops. After that, change projects, categories, payment methods, goals and roles inside the app.
 
@@ -56,6 +63,16 @@ To run every check that CI runs:
 ```powershell
 pnpm format:check; pnpm lint; pnpm typecheck; pnpm test:coverage; pnpm build
 ```
+
+## Google Sheets copy (read-only)
+
+The portal can copy its records into a Google Sheet for the team to read. Changes made in that sheet are overwritten at the next copy: change records in the portal.
+
+```powershell
+pnpm --filter @dahqaan/api sheets-copy
+```
+
+It needs `GOOGLE_SERVICE_ACCOUNT_KEY` and `SHEETS_COPY_ID` in `apps/api/.env`. On GitHub it runs nightly once the repository variable `SHEETS_COPY_ENABLED` is `true` and the secrets `DATABASE_URL`, `DATABASE_CA_CERT`, `GOOGLE_SERVICE_ACCOUNT_KEY` and `SHEETS_COPY_ID` are set.
 
 ## Rotating keys
 

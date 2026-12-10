@@ -154,7 +154,7 @@ describe('Google sign-in', () => {
   it('records sign-ins and failures in the audit log without personal data', async () => {
     await t.googleFlow('a@example.org');
     await t.googleFlow('b@example.org', { emailVerified: false });
-    const log = await t.deps.auditRepository.list();
+    const log = await t.auditLog();
     expect(log.map((e) => e.action)).toEqual(
       expect.arrayContaining(['auth.signed_in', 'auth.sign_in_failed']),
     );

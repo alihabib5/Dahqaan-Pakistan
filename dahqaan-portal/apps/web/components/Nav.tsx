@@ -11,7 +11,10 @@ interface Item {
 // Destinations arrive with their phases; only pages that exist are listed.
 const ITEMS: Item[] = [
   { href: '/', label: 'Dashboard' },
+  { href: '/projects', label: 'Projects' },
   { href: '/users', label: 'Users and roles', action: 'user.manage' },
+  { href: '/audit', label: 'Audit log', action: 'audit.view' },
+  { href: '/settings', label: 'Settings', action: 'org.settings.edit' },
   { href: '/sessions', label: 'Your sessions' },
 ];
 

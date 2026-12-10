@@ -1,11 +1,13 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-type Variant = 'primary' | 'secondary' | 'danger';
+type Variant = 'primary' | 'secondary' | 'danger' | 'onPrimary';
 
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-primary text-white hover:brightness-110 active:brightness-95',
   secondary: 'border border-primary text-primary bg-surface hover:bg-ground',
   danger: 'border border-danger text-danger bg-surface hover:bg-ground',
+  /** For use on the green sidebar. */
+  onPrimary: 'border border-white/70 text-white hover:bg-white/10',
 };
 
 /** The one button: 40 px tall, 44 px touch target, all states styled. */

@@ -112,3 +112,116 @@ export const MODULE_KEYS = [
 ] as const;
 export const ModuleKeySchema = z.enum(MODULE_KEYS);
 export type ModuleKey = z.infer<typeof ModuleKeySchema>;
+
+export const ModuleListSchema = z
+  .array(ModuleKeySchema)
+  .refine((xs) => new Set(xs).size === xs.length, 'Each module once');
+
+/** Money is whole rupees, never a fraction (brief §6). */
+export const RupeesSchema = z
+  .number()
+  .int('Use whole rupees')
+  .positive('Must be more than zero')
+  .max(1_000_000_000_000, 'Too large');
+
+const isoDate = z.iso.date('Use a date like 2027-01-31');
+const versioned = { version: z.number().int().positive() };
+
+export const PROJECT_TYPES = ['crowdfunding', 'programme', 'relief', 'media', 'other'] as const;
+export const ProjectTypeSchema = z.enum(PROJECT_TYPES);
+export const ProjectStatusSchema = z.enum(['planned', 'active', 'completed']);
+
+const ProjectFieldsSchema = z.object({
+  name: z.string().trim().min(1, 'Enter a name').max(100),
+  type: ProjectTypeSchema,
+  status: ProjectStatusSchema.nullable(),
+  goal: RupeesSchema.nullable(),
+  start: isoDate.nullable(),
+  end: isoDate.nullable(),
+  modules: ModuleListSchema,
+});
+const datesInOrder = (p: { start: string | null; end: string | null }) =>
+  !p.start || !p.end || p.start <= p.end;
+const DATE_ORDER = { error: 'End must be on or after the start', path: ['end'] };
+
+export const CreateProjectBodySchema = ProjectFieldsSchema.refine(datesInOrder, DATE_ORDER);
+export type CreateProjectBody = z.infer<typeof CreateProjectBodySchema>;
+
+export const UpdateProjectBodySchema = ProjectFieldsSchema.extend(versioned).refine(
+  datesInOrder,
+  DATE_ORDER,
+);
+export type UpdateProjectBody = z.infer<typeof UpdateProjectBodySchema>;
+
+export const VersionBodySchema = z.object(versioned);
+
+export const ProjectDtoSchema = ProjectFieldsSchema.extend({
+  id: IdSchema,
+  archivedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  ...versioned,
+});
+export type ProjectDto = z.infer<typeof ProjectDtoSchema>;
+
+const uniqueList = z
+  .array(z.string().trim().min(1).max(60))
+  .min(1, 'Add at least one')
+  .max(50)
+  .refine((xs) => new Set(xs.map((x) => x.toLowerCase())).size === xs.length, 'Each value once');
+
+/** Organisation settings: seeded from portal.config.yaml once, then edited in the app. */
+const SettingsFieldsSchema = z.object({
+  brand: BrandSchema,
+  currency: z.object({
+    code: z.string().regex(/^[A-Z]{3}$/, 'Three capital letters, like PKR'),
+    prefix: z.string().trim().min(1).max(5),
+  }),
+  languages: z.array(z.enum(['en', 'ur'])).min(1),
+  paymentMethods: uniqueList,
+  expenseCategories: uniqueList,
+  publicTransparency: z.boolean(),
+  publicDonationForm: z.boolean(),
+  modules: ModuleListSchema.refine((xs) => xs.length > 0, 'Keep at least one module'),
+});
+
+export const UpdateSettingsBodySchema = SettingsFieldsSchema.extend(versioned);
+export type UpdateSettingsBody = z.infer<typeof UpdateSettingsBodySchema>;
+
+export const SettingsDtoSchema = SettingsFieldsSchema.extend({
+  updatedAt: z.iso.datetime(),
+  ...versioned,
+});
+export type SettingsDto = z.infer<typeof SettingsDtoSchema>;
+
+export const AuditQuerySchema = z.object({
+  action: z.string().max(60).optional(),
+  actorUserId: IdSchema.optional(),
+  projectId: IdSchema.optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  before: IdSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type AuditQuery = z.infer<typeof AuditQuerySchema>;
+
+export const AuditEntryDtoSchema = z.object({
+  id: IdSchema,
+  at: z.iso.datetime(),
+  actorUserId: IdSchema.nullable(),
+  /** The actor's name, so the log reads without a second lookup. */
+  actorName: z.string().nullable(),
+  action: z.string(),
+  resourceType: z.string(),
+  resourceId: z.string().nullable(),
+  projectId: z.string().nullable(),
+  details: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])),
+});
+export type AuditEntryDto = z.infer<typeof AuditEntryDtoSchema>;
+
+export const AuditPageDtoSchema = z.object({
+  entries: z.array(AuditEntryDtoSchema),
+  /** Pass as `before` for the next page; null when there is none. */
+  nextCursor: IdSchema.nullable(),
+});
+export type AuditPageDto = z.infer<typeof AuditPageDtoSchema>;

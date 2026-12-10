@@ -1,6 +1,13 @@
 'use client';
 
-import { isOrgWideRole, ROLE_LABELS, ROLES, type Role, type UserDto } from '@dahqaan/shared';
+import {
+  isOrgWideRole,
+  type ProjectDto,
+  ROLE_LABELS,
+  ROLES,
+  type Role,
+  type UserDto,
+} from '@dahqaan/shared';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Button, ErrorText, Panel } from '@/components/ui';
@@ -17,9 +24,12 @@ interface Props {
   meId: string;
   csrfToken: string;
   canManageSuper: boolean;
+  /** Open projects, for project roles. */
+  projects: ProjectDto[];
 }
 
-export function UsersAdmin({ users, meId, csrfToken, canManageSuper }: Props) {
+export function UsersAdmin({ users, meId, csrfToken, canManageSuper, projects }: Props) {
+  const projectName = new Map(projects.map((p) => [p.id, p.name]));
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +108,9 @@ export function UsersAdmin({ users, meId, csrfToken, canManageSuper }: Props) {
                         >
                           <span>
                             {ROLE_LABELS[g.role]},{' '}
-                            {g.projectId ? `project ${g.projectId.slice(-6)}` : 'all projects'}
+                            {g.projectId
+                              ? (projectName.get(g.projectId) ?? 'an archived project')
+                              : 'all projects'}
                           </span>
                           {!locked && (
                             <button
@@ -179,6 +191,7 @@ export function UsersAdmin({ users, meId, csrfToken, canManageSuper }: Props) {
                       <GrantForm
                         disabled={busy !== null}
                         canManageSuper={canManageSuper}
+                        projects={projects}
                         onGrant={(role, projectId) =>
                           act(`grant-${u.id}`, () =>
                             send('POST', `/users/${u.id}/roles`, csrfToken, { role, projectId }),
@@ -201,10 +214,12 @@ function GrantForm({
   onGrant,
   disabled,
   canManageSuper,
+  projects,
 }: {
   onGrant: (role: Role, projectId: string | null) => void;
   disabled: boolean;
   canManageSuper: boolean;
+  projects: ProjectDto[];
 }) {
   const [role, setRole] = useState<Role>('field_officer');
   const [projectId, setProjectId] = useState('');
@@ -215,7 +230,7 @@ function GrantForm({
       className="flex flex-wrap items-end gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        onGrant(role, needsProject ? projectId.trim() : null);
+        onGrant(role, needsProject ? projectId : null);
       }}
     >
       <label className="flex flex-col gap-1 text-sm">
@@ -234,20 +249,26 @@ function GrantForm({
       </label>
       {needsProject && (
         <label className="flex flex-col gap-1 text-sm">
-          {/* shortcut: raw project id until Phase 3 adds projects and a picker. */}
-          <span className="font-semibold">Project id</span>
-          <input
+          <span className="font-semibold">Project</span>
+          <select
             required
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
-            className="min-h-10 w-64 rounded-control border border-rule bg-surface px-2 font-mono"
-          />
+            className="min-h-10 w-64 rounded-control border border-rule bg-surface px-2"
+          >
+            <option value="">Choose a project</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
         </label>
       )}
       <Button
         type="submit"
         variant="secondary"
-        disabled={disabled || (needsProject && projectId.trim() === '')}
+        disabled={disabled || (needsProject && projectId === '')}
       >
         Add role
       </Button>

@@ -1,4 +1,10 @@
-import { BrandSchema, MODULE_KEYS, ModuleKeySchema, type ModuleKey } from '@dahqaan/shared';
+import {
+  BrandSchema,
+  MODULE_KEYS,
+  ModuleKeySchema,
+  ProjectTypeSchema,
+  type ModuleKey,
+} from '@dahqaan/shared';
 import { z } from 'zod';
 
 /**
@@ -47,7 +53,7 @@ export const DEFAULT_PROJECT_MODULES: readonly ModuleKey[] = MODULE_KEYS.filter(
 const ProjectSchema = z
   .object({
     name: z.string().trim().min(1),
-    type: z.enum(['crowdfunding', 'programme', 'relief', 'media', 'other']),
+    type: ProjectTypeSchema,
     status: unsettable(z.enum(['planned', 'active', 'completed', 'archived'])).default(null),
     goal: unsettable(z.number().int('Goal is whole rupees').positive()).default(null),
     start: unsettable(isoDate).default(null),
@@ -72,7 +78,9 @@ export const RawConfigSchema = z
       .object({ code: z.string().regex(/^[A-Z]{3}$/), prefix: z.string().min(1) })
       .strict(),
     LANGUAGES: z.array(z.enum(['en', 'ur'])).min(1),
-    DATA_STORE: z.enum(['google_sheets', 'postgres']),
+    DATA_STORE: z.literal('postgres', {
+      error: 'Only postgres is supported (Supabase); Google Sheets was replaced',
+    }),
     HOSTING: z.enum(['vercel']),
     PAYMENT_METHODS: nonEmptyUniqueList,
     EXPENSE_CATEGORIES: nonEmptyUniqueList,

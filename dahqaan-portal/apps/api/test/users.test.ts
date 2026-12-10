@@ -7,6 +7,7 @@ import { ACCESS_KEY } from '../src/auth/access.decorators';
 import { AccessGuard } from '../src/auth/access.guard';
 import { countSuperAdmins } from '../src/users/domain/user';
 import { createTestApp, PROJECT_A, ROOT_EMAIL, type Agent, type TestApp } from './helpers';
+import { PostgresUsersRepository } from '../src/users/adapters/postgres-users.repository';
 
 let t: TestApp;
 let root: Agent;
@@ -158,7 +159,7 @@ describe('roles', () => {
     const res = await t.del(root, `/api/v1/users/${u.id}/roles/${grant?.id ?? ''}`);
     expect(res.status).toBe(200);
     expect(res.body.grants).toEqual([]);
-    const actions = (await t.deps.auditRepository.list()).map((e) => e.action);
+    const actions = (await t.auditLog()).map((e) => e.action);
     expect(actions).toEqual(
       expect.arrayContaining(['role.granted', 'role.revoked', 'user.approved']),
     );
@@ -227,8 +228,8 @@ describe('roles', () => {
     expect([a.status, b.status].sort()).toEqual([200, expect.any(Number)]);
     const loser = a.status === 200 ? b : a;
     expect(['LAST_SUPER_ADMIN', 'NOT_SIGNED_IN']).toContain(loser.body.error.code);
-    const users = await t.deps.usersRepository.listUsers();
-    expect(countSuperAdmins(users, await t.deps.usersRepository.listGrants())).toBe(1);
+    const repo = new PostgresUsersRepository(t.db);
+    expect(countSuperAdmins(await repo.listUsers(), await repo.listGrants())).toBe(1);
   });
 });
 

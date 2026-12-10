@@ -1,0 +1,37 @@
+name: Google Sheets copy
+
+# Nightly read-only copy of the portal's records into the team's Google Sheet. Free on GitHub Actions.
+on:
+  schedule:
+    - cron: '30 21 * * *' # 02:30 in Pakistan
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    # Skips quietly until the four secrets are added under Settings > Secrets and variables > Actions.
+    if: ${{ vars.SHEETS_COPY_ENABLED == 'true' }}
+    defaults:
+      run:
+        working-directory: dahqaan-portal
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: dahqaan-portal/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: dahqaan-portal/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @dahqaan/shared --filter @dahqaan/config build
+      - run: pnpm --filter @dahqaan/api sheets-copy
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_CA_CERT: ${{ secrets.DATABASE_CA_CERT }}
+          GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
+          SHEETS_COPY_ID: ${{ secrets.SHEETS_COPY_ID }}

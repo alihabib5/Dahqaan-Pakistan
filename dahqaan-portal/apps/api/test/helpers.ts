@@ -8,12 +8,12 @@ import type { MeDto } from '@dahqaan/shared';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
-import { MemoryAuditRepository } from '../src/audit/adapters/memory-audit.repository';
+import { PostgresAuditRepository } from '../src/audit/adapters/postgres-audit.repository';
 import type { IdentityProvider, VerifiedIdentity } from '../src/auth/identity-provider';
 import { configureApp } from '../src/configure-app';
 import { loadEnv } from '../src/env';
-import { MemoryKvStore } from '../src/infra/kv';
-import { MemoryUsersRepository } from '../src/users/adapters/memory-users.repository';
+import { PostgresProjectsRepository } from '../src/projects/adapters/postgres-projects.repository';
+import { testDb } from './db';
 
 export const ORIGIN = 'https://portal.test';
 export const ROOT_EMAIL = 'root@example.org';
@@ -46,14 +46,17 @@ export interface Agent {
   me: MeDto;
 }
 
-export async function createTestApp() {
+/** keepData: start a second app on the same database, like another server instance. */
+export async function createTestApp({ keepData = false } = {}) {
   const env = loadEnv({
     NODE_ENV: 'test',
     APP_ORIGIN: ORIGIN,
     GOOGLE_CLIENT_ID: 'test-client',
     GOOGLE_CLIENT_SECRET: 'test-secret',
     HASH_SECRET: 'x'.repeat(32),
+    DATABASE_URL: 'postgresql://unused-in-tests',
   });
+  const db = await testDb(keepData);
   const text = readFileSync(join(__dirname, '../../../portal.config.yaml'), 'utf8').replace(
     /^SUPER_ADMIN_EMAILS:.*$/m,
     `SUPER_ADMIN_EMAILS: [${ROOT_EMAIL}]`,
@@ -61,15 +64,33 @@ export async function createTestApp() {
   const deps = {
     env,
     config: parsePortalConfig(text),
-    kv: new MemoryKvStore(),
-    usersRepository: new MemoryUsersRepository(),
-    auditRepository: new MemoryAuditRepository(),
+    db,
     identityProvider: new FakeIdentityProvider(),
   };
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.create(deps)] }).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });
   configureApp(app);
   await app.init();
+  // A fixed project id that role tests can grant against (the seeded ones get random ids).
+  const at = new Date().toISOString();
+  if (!keepData)
+    await new PostgresProjectsRepository(db).insert({
+      id: PROJECT_A,
+      name: 'Test project A',
+      type: 'other',
+      status: 'active',
+      goal: null,
+      start: null,
+      end: null,
+      modules: ['funding'],
+      archivedAt: null,
+      createdAt: at,
+      updatedAt: at,
+      updatedBy: null,
+      version: 1,
+    });
+  /** Every audit entry, newest first. */
+  const auditLog = () => new PostgresAuditRepository(db).list({ limit: 1000 });
   const http = app.getHttpServer() as App;
   const idp = deps.identityProvider;
   let flowCount = 0;
@@ -130,6 +151,12 @@ export async function createTestApp() {
       .set('Cookie', agent.cookie)
       .set('Origin', ORIGIN)
       .set('X-CSRF-Token', agent.csrf);
+  const put = (agent: Pick<Agent, 'cookie' | 'csrf'>, path: string) =>
+    request(http)
+      .put(path)
+      .set('Cookie', agent.cookie)
+      .set('Origin', ORIGIN)
+      .set('X-CSRF-Token', agent.csrf);
   const del = (agent: Pick<Agent, 'cookie' | 'csrf'>, path: string) =>
     request(http)
       .delete(path)
@@ -171,6 +198,8 @@ export async function createTestApp() {
     app,
     http,
     deps,
+    db,
+    auditLog,
     cookieFrom,
     idp,
     googleFlow,
@@ -180,6 +209,7 @@ export async function createTestApp() {
     get,
     post,
     patch,
+    put,
     del,
   };
 }
