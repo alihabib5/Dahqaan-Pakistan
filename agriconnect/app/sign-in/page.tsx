@@ -49,6 +49,14 @@ export default async function SignIn({
       <p className="text-sm">
         <a href="/transparency" className="font-semibold text-primary underline underline-offset-4">
           See the public figures
+        </a>{' '}
+        ·{' '}
+        <a href="/privacy" className="text-primary underline underline-offset-4">
+          Privacy
+        </a>{' '}
+        ·{' '}
+        <a href="/terms" className="text-primary underline underline-offset-4">
+          Terms
         </a>
       </p>
     </AuthCard>

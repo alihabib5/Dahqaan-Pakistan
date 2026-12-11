@@ -126,7 +126,14 @@ export default async function Transparency() {
         </>
       )}
       <footer className="text-sm text-muted">
-        Dahqaan Pakistan · Empowering Small-Scale Farmers · Figures update as they are recorded.
+        Dahqaan Pakistan · Empowering Small-Scale Farmers · Figures update as they are recorded. ·{' '}
+        <a className="underline" href="/privacy">
+          Privacy policy
+        </a>{' '}
+        ·{' '}
+        <a className="underline" href="/terms">
+          Terms of use
+        </a>
       </footer>
     </main>
   );
