@@ -185,8 +185,8 @@ importers:
         specifier: ^0.0.1
         version: 0.0.1
       write-excel-file:
-        specifier: 4.1.12
-        version: 4.1.12(bare-buffer@3.7.4)
+        specifier: 4.1.10
+        version: 4.1.10(bare-buffer@3.7.4)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -1814,8 +1814,8 @@ packages:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
 
-  write-excel-file@4.1.12:
-    resolution: {integrity: sha512-9BaPIOPbQIiPCPoEH/BHMYkNuWDJWIEnDUW+rAJ4ZlgEmz+Z1vgXrggPa4CmLVYvN824YzcBeQKJz6NRt4MtTg==}
+  write-excel-file@4.1.10:
+    resolution: {integrity: sha512-Mjord8iP7MJLEY/rAluplHb10AdZSbS0ukxUkDGgdj3H0/Sgj87xTI1ZJb5Lrl1orfKURFQFgoRuEar/M48WTg==}
     engines: {node: '>=18'}
 
   yocto-queue@0.1.0:
@@ -3203,7 +3203,7 @@ snapshots:
 
   word-wrap@1.2.5: {}
 
-  write-excel-file@4.1.12(bare-buffer@3.7.4):
+  write-excel-file@4.1.10(bare-buffer@3.7.4):
     dependencies:
       archiver-node: 8.0.9(bare-buffer@3.7.4)
       fflate: 0.8.4
