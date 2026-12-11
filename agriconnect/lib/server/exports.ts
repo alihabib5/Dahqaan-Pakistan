@@ -19,6 +19,8 @@ function summaryRows(r: Report): Cell[][] {
   ];
 }
 const stampRows = (r: Report): Cell[][] => [
+  [r.brand.orgName],
+  ...(r.brand.tagline ? [[r.brand.tagline]] : []),
   [r.title],
   ['Period', r.stamp.period],
   ['Exported by', r.stamp.by],
@@ -93,7 +95,16 @@ export function toCsv(r: Report): string {
 
 export async function toXlsx(r: Report): Promise<Buffer> {
   const sheet = (rows: Cell[][], head?: string[]) => [
-    ...(head ? [head.map((h) => ({ value: h, fontWeight: 'bold' as const }))] : []),
+    ...(head
+      ? [
+          head.map((h) => ({
+            value: h,
+            fontWeight: 'bold' as const,
+            color: '#ffffff',
+            backgroundColor: '#064925',
+          })),
+        ]
+      : []),
     ...rows.map((row) =>
       row.map((v) =>
         typeof v === 'number' ? { value: v, type: Number } : { value: v, type: String },
@@ -103,7 +114,10 @@ export async function toXlsx(r: Report): Promise<Buffer> {
   return writeExcelFile([
     {
       sheet: 'Summary',
-      data: sheet([...stampRows(r), [], ...summaryRows(r)]),
+      data: [
+        [{ value: r.brand.orgName, fontWeight: 'bold' as const, fontSize: 16, color: '#064925' }],
+        ...sheet([...stampRows(r).slice(1), [], ...summaryRows(r)]),
+      ],
       columns: [{ width: 30 }, { width: 28 }],
     },
     {
@@ -130,7 +144,8 @@ export async function toXlsx(r: Report): Promise<Buffer> {
 const latin = (s: string) => s.replace(/[^\x20-\x7E\xA0-\xFF]/g, '?');
 const money = (n: number) => `Rs ${n.toLocaleString('en-PK')}`;
 
-export async function toPdf(r: Report): Promise<Uint8Array> {
+/** `logo` is the white logo PNG; the report still builds without it. */
+export async function toPdf(r: Report, logo?: Uint8Array): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(`${r.title} - ${r.stamp.period}`);
   doc.setAuthor(r.stamp.by);
@@ -183,6 +198,23 @@ export async function toPdf(r: Report): Promise<Uint8Array> {
     for (const row of rows) line(row, font);
   };
 
+  // A green band with the logo and the organisation, as on the app.
+  const band = 92;
+  page.drawRectangle({ x: 0, y: H - band, width: W, height: band, color: green });
+  const white = rgb(1, 1, 1);
+  let tx = M;
+  if (logo) {
+    const img = await doc.embedPng(logo);
+    const h = 52;
+    const w = (img.width / img.height) * h;
+    page.drawImage(img, { x: M, y: H - band + (band - h) / 2, width: w, height: h });
+    tx = M + w + 16;
+  }
+  y = H - 38;
+  text(r.brand.orgName, tx, 15, bold, white);
+  y -= 16;
+  if (r.brand.tagline) text(r.brand.tagline, tx, 9, font, rgb(0.85, 0.9, 0.86));
+  y = H - band - 30;
   text(r.title, M, 18, bold, green);
   y -= 18;
   text(
@@ -241,14 +273,21 @@ export async function toPdf(r: Report): Promise<Uint8Array> {
   );
 
   const pages = doc.getPages();
-  pages.forEach((p, i) =>
+  pages.forEach((p, i) => {
+    p.drawText(latin(`${r.brand.orgName}${r.brand.contact ? `, ${r.brand.contact}` : ''}`), {
+      x: M,
+      y: 20,
+      size: 8,
+      font,
+      color: ink,
+    });
     p.drawText(`Page ${String(i + 1)} of ${String(pages.length)}`, {
       x: W - M - 60,
       y: 20,
       size: 8,
       font,
       color: ink,
-    }),
-  );
+    });
+  });
   return doc.save();
 }

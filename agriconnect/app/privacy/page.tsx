@@ -1,12 +1,16 @@
 import type { Metadata } from 'next';
-import { CONTACT, LegalPage } from '@/components/LegalPage';
+import { Contact, LegalPage } from '@/components/LegalPage';
+import { brand } from '@/lib/server/app';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Privacy policy',
   robots: { index: true, follow: true },
 };
 
-export default function Privacy() {
+export default async function Privacy() {
+  const b = await brand();
   return (
     <LegalPage title="Privacy policy" updated="11 December 2026">
       <p>
@@ -71,7 +75,7 @@ export default function Privacy() {
       <h2>Your choices</h2>
       <p>
         You can ask to see the details we hold about you, to correct them, or for a donation to be
-        shown as anonymous. Contact {CONTACT}.
+        shown as anonymous. Contact <Contact brand={b} />.
       </p>
 
       <h2>Changes</h2>

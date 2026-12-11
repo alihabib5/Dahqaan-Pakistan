@@ -3,6 +3,7 @@ import { inMonth, monthOf, spentByCategory, type Totals, totals } from '@/lib/sh
 
 export interface Report {
   title: string;
+  brand: { orgName: string; tagline: string; contact: string };
   /** Who, when and which filters: printed on every export. */
   stamp: { by: string; at: string; period: string };
   totals: Totals;
@@ -24,6 +25,11 @@ export function buildReport(
   const months = [...new Set([...donations, ...expenses].map((x) => monthOf(x.date)))].sort();
   return {
     title: 'AgriConnect funding report',
+    brand: {
+      orgName: all.settings.orgName,
+      tagline: all.settings.tagline,
+      contact: all.settings.contact,
+    },
     stamp: {
       by,
       at: at.toISOString().replace('T', ' ').slice(0, 16) + ' UTC',

@@ -1,26 +1,47 @@
 import type { ReactNode } from 'react';
+import type { Brand } from './AuthCard';
 import { Logo } from './ui';
 
-export const CONTACT = (
-  <>
-    Dahqaan Pakistan on{' '}
-    <a
-      className="font-semibold text-primary underline"
-      href="https://www.linkedin.com/company/dahqaanpakistan/"
-      rel="noopener noreferrer"
-    >
-      LinkedIn
-    </a>{' '}
-    or{' '}
-    <a
-      className="font-semibold text-primary underline"
-      href="https://www.instagram.com/dahqaanpakistan/"
-      rel="noopener noreferrer"
-    >
-      Instagram
-    </a>
-  </>
-);
+const link = 'font-semibold text-primary underline underline-offset-4';
+
+/** The contact from Settings, or the organisation's public pages when none is set. */
+export function Contact({ brand: { orgName, contact } }: { brand: Brand }) {
+  if (contact.startsWith('https://'))
+    return (
+      <a className={link} href={contact} rel="noopener noreferrer">
+        {orgName}
+      </a>
+    );
+  if (contact)
+    return (
+      <>
+        {orgName} at{' '}
+        <a className={link} href={`mailto:${contact}`}>
+          {contact}
+        </a>
+      </>
+    );
+  return (
+    <>
+      {orgName} on{' '}
+      <a
+        className={link}
+        href="https://www.linkedin.com/company/dahqaanpakistan/"
+        rel="noopener noreferrer"
+      >
+        LinkedIn
+      </a>{' '}
+      or{' '}
+      <a
+        className={link}
+        href="https://www.instagram.com/dahqaanpakistan/"
+        rel="noopener noreferrer"
+      >
+        Instagram
+      </a>
+    </>
+  );
+}
 
 export function LegalPage({
   title,

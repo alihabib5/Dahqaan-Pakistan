@@ -6,7 +6,8 @@ export type Action =
   | 'money.add'
   | 'money.review'
   | 'users.manage'
-  | 'settings.edit';
+  | 'settings.edit'
+  | 'audit.view';
 
 const RIGHTS: Record<Role, readonly Action[]> = {
   admin: [
@@ -16,8 +17,20 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'money.review',
     'users.manage',
     'settings.edit',
+    'audit.view',
+  ],
+  manager: [
+    'dashboard.view',
+    'reports.view',
+    'money.add',
+    'money.review',
+    'settings.edit',
+    'audit.view',
   ],
   finance: ['dashboard.view', 'reports.view', 'money.add', 'money.review'],
+  treasurer: ['dashboard.view', 'reports.view', 'money.review'],
+  field: ['dashboard.view', 'money.add'],
+  auditor: ['dashboard.view', 'reports.view', 'audit.view'],
   viewer: ['dashboard.view', 'reports.view'],
 };
 

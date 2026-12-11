@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import type { Donation, Expense } from '@/lib/shared/schemas';
@@ -48,7 +49,14 @@ const data = {
     e({ id: 'E2', date: '2027-02-02', amount: 400, category: 'Training' }),
     e({ id: 'E3', amount: 50, status: 'Void' }),
   ],
-  settings: { goal: 10_000, paymentMethods: ['Cash'], expenseCategories: ['Transport'] },
+  settings: {
+    goal: 10_000,
+    paymentMethods: ['Cash'],
+    expenseCategories: ['Transport'],
+    orgName: 'Dahqaan Pakistan',
+    tagline: 'Empowering Small-Scale Farmers',
+    contact: '',
+  },
 };
 const at = new Date('2027-03-01T08:00:00Z');
 
@@ -95,7 +103,8 @@ describe('exports', () => {
   });
 
   it('PDF opens, is titled and paginates long lists', async () => {
-    const one = await PDFDocument.load(await toPdf(r));
+    const logo = new Uint8Array(readFileSync('public/brand/dahqaan-full-white.png'));
+    const one = await PDFDocument.load(await toPdf(r, logo));
     expect(one.getTitle()).toContain('All time');
     const many = buildReport(
       {

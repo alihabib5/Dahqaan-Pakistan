@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { checkPassword, hashPassword, temporaryPassword } from './passwords';
 import {
   type Donation,
   type DonationInput,
@@ -8,6 +9,7 @@ import {
   type ExpenseInput,
   ExpenseInputSchema,
   type Role,
+  BRAND_DEFAULTS,
   ROLES,
   type Settings,
   SettingsSchema,
@@ -58,7 +60,16 @@ export const TABS = {
   },
   users: {
     name: 'Users',
-    header: ['Email', 'Name', 'Role', 'Approved', 'First sign-in', 'Last sign-in'],
+    header: [
+      'Email',
+      'Name',
+      'Role',
+      'Approved',
+      'First sign-in',
+      'Last sign-in',
+      'Password (hashed, do not edit)',
+      'Must change password',
+    ],
     rules: [{ kind: 'freezeHeader' }, { kind: 'warnOnEdit' }],
   },
   signIns: {
@@ -98,6 +109,7 @@ const DEFAULT_SETTINGS: Settings = {
     'Production',
     'Other',
   ],
+  ...BRAND_DEFAULTS,
 };
 
 // Encrypted with the session secret, so people who can read the sheet cannot use it.
@@ -137,6 +149,9 @@ export class Workbook {
     // Receipt link was added to Donations later: refresh that header on sheets made before it.
     if (existing.has(TABS.donations.name))
       await this.sheets.write(TABS.donations.name, 1, [TABS.donations.header], 'raw');
+    // Password columns were added to Users later.
+    if (existing.has(TABS.users.name))
+      await this.sheets.write(TABS.users.name, 1, [TABS.users.header], 'raw');
     for (const t of Object.values(TABS)) {
       if (existing.has(t.name) || !(await this.claimTab(t.name))) continue;
       await this.sheets.write(t.name, 1, [t.header], 'raw');
@@ -252,6 +267,8 @@ export class Workbook {
         approved: yes(c[3]),
         firstSignIn: str(c[4]),
         lastSignIn: str(c[5]),
+        passwordHash: str(c[6]),
+        mustChangePassword: yes(c[7]),
         row,
       };
     });
@@ -270,6 +287,10 @@ export class Workbook {
       goal: goal === '' || goal === 'Not set' ? null : num(goal),
       paymentMethods: items(value('Payment methods')),
       expenseCategories: items(value('Expense categories')),
+      // Older sheets have no branding rows; blanks fall back to the defaults.
+      orgName: value('Organisation name') || undefined,
+      tagline: rows.some((r) => str(r.cells[0]) === 'Tagline') ? value('Tagline') : undefined,
+      contact: value('Contact') || undefined,
     });
     if (!parsed.success)
       throw new AppError(
@@ -283,6 +304,22 @@ export class Workbook {
 
   private stamp() {
     return this.now().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  }
+
+  /** Newest first. Read-only: the log is append-only. */
+  async auditLog(limit = 200) {
+    const rows = await this.rows(TABS.audit, true);
+    return rows
+      .slice(-limit)
+      .reverse()
+      .map(({ row, cells }) => ({
+        row,
+        time: str(cells[0]),
+        who: str(cells[1]),
+        action: str(cells[2]),
+        record: str(cells[3]),
+        details: str(cells[4]),
+      }));
   }
 
   async audit(who: string, action: string, record: string, details: string) {
@@ -456,7 +493,12 @@ export class Workbook {
     const found = users.find((u) => u.email === email);
     const at = this.stamp();
     if (found) {
-      const u = { ...found, name: name || found.name, lastSignIn: at };
+      const u = {
+        ...found,
+        name: name || found.name,
+        firstSignIn: found.firstSignIn || at,
+        lastSignIn: at,
+      };
       await this.sheets.write(TABS.users.name, u.row, [this.userRow(u)], 'raw');
       this.forget(TABS.users);
       return u;
@@ -468,6 +510,8 @@ export class Workbook {
       approved: isBootstrapAdmin,
       firstSignIn: at,
       lastSignIn: at,
+      passwordHash: '',
+      mustChangePassword: false,
       row: 0,
     };
     await this.sheets.append(TABS.users.name, [this.userRow(u)]);
@@ -479,6 +523,109 @@ export class Workbook {
       isBootstrapAdmin ? 'admin from ADMIN_EMAILS' : 'waiting for approval',
     );
     return u;
+  }
+
+  /** An admin adds someone ahead of their first sign-in; they get this role as soon as they sign in. */
+  async addUser(add: { email: string; name: string; role: Role }, by: string): Promise<void> {
+    const users = await this.users(true);
+    if (users.some((u) => u.email === add.email))
+      throw new AppError('DUPLICATE', 'This person is already on the list.', {
+        email: 'Already added',
+      });
+    const u: User = {
+      ...add,
+      approved: true,
+      firstSignIn: '',
+      lastSignIn: '',
+      passwordHash: '',
+      mustChangePassword: false,
+      row: 0,
+    };
+    await this.sheets.append(TABS.users.name, [this.userRow(u)]);
+    this.forget(TABS.users);
+    await this.audit(by, 'user.added', add.email, `role ${add.role}`);
+  }
+
+  /**
+   * Self sign-up with a password. Nobody proves they own the email, so: never for an address
+   * already on the list or in ADMIN_EMAILS, and always a waiting Viewer an admin must approve.
+   */
+  async signUp(
+    s: { email: string; name: string; password: string },
+    adminEmails: readonly string[],
+  ): Promise<User> {
+    const users = await this.users(true);
+    if (adminEmails.includes(s.email) || users.some((u) => u.email === s.email))
+      throw new AppError(
+        'DUPLICATE',
+        'This email already has an account. Sign in, or ask an admin to reset your password.',
+        { email: 'Already has an account' },
+      );
+    const at = this.stamp();
+    const u: User = {
+      email: s.email,
+      name: s.name,
+      role: 'viewer',
+      approved: false,
+      firstSignIn: at,
+      lastSignIn: at,
+      passwordHash: await hashPassword(s.password),
+      mustChangePassword: false,
+      row: 0,
+    };
+    await this.sheets.append(TABS.users.name, [this.userRow(u)]);
+    this.forget(TABS.users);
+    await this.audit(s.email, 'user.signed_up', s.email, 'password account, waiting for approval');
+    return u;
+  }
+
+  /** One message for a wrong email or a wrong password, so neither is confirmed. */
+  async passwordSignIn(email: string, password: string): Promise<User> {
+    const found = (await this.users(true)).find((u) => u.email === email);
+    if (!(await checkPassword(password, found?.passwordHash ?? '')) || !found) {
+      await this.recordSignIn(email, 'failed (password)');
+      throw new AppError('NOT_SIGNED_IN', 'Wrong email or password.');
+    }
+    const u = {
+      ...found,
+      firstSignIn: found.firstSignIn || this.stamp(),
+      lastSignIn: this.stamp(),
+    };
+    await this.sheets.write(TABS.users.name, u.row, [this.userRow(u)], 'raw');
+    this.forget(TABS.users);
+    await this.recordSignIn(
+      email,
+      u.approved ? 'signed in (password)' : 'signed in (password), waiting for approval',
+    );
+    return u;
+  }
+
+  /** The current password is needed unless the account has none yet (a Google account adding one). */
+  async changePassword(email: string, current: string, next: string): Promise<void> {
+    const u = (await this.users(true)).find((x) => x.email === email);
+    if (!u) throw new AppError('NOT_FOUND', 'User not found.');
+    if (u.passwordHash && !(await checkPassword(current, u.passwordHash)))
+      throw new AppError('VALIDATION_FAILED', 'Your current password is not right.', {
+        current: 'Not right',
+      });
+    const w = { ...u, passwordHash: await hashPassword(next), mustChangePassword: false };
+    await this.sheets.write(TABS.users.name, u.row, [this.userRow(w)], 'raw');
+    this.forget(TABS.users);
+    await this.audit(email, 'password.changed', email, '');
+  }
+
+  /** An admin sets a one-time password for someone who forgot theirs; they choose a new one at sign-in. */
+  async resetPassword(email: string, by: string): Promise<string> {
+    if (email === by)
+      throw new AppError('NOT_ALLOWED', 'Change your own password from your account page.');
+    const u = (await this.users(true)).find((x) => x.email === email);
+    if (!u) throw new AppError('NOT_FOUND', 'User not found.');
+    const temp = temporaryPassword();
+    const w = { ...u, passwordHash: await hashPassword(temp), mustChangePassword: true };
+    await this.sheets.write(TABS.users.name, u.row, [this.userRow(w)], 'raw');
+    this.forget(TABS.users);
+    await this.audit(by, 'password.reset', email, 'one-time password issued');
+    return temp;
   }
 
   async updateUser(
@@ -540,6 +687,17 @@ export class Workbook {
         ['Goal (PKR)', s.goal ?? 'Not set'],
         ['Payment methods', s.paymentMethods.join(', ')],
         ['Expense categories', s.expenseCategories.join(', ')],
+      ],
+      'raw',
+    );
+    // Row 5 holds the Drive connection; branding starts at row 6.
+    await this.sheets.write(
+      TABS.settings.name,
+      6,
+      [
+        ['Organisation name', s.orgName],
+        ['Tagline', s.tagline],
+        ['Contact', s.contact],
       ],
       'raw',
     );
@@ -649,7 +807,16 @@ export class Workbook {
   }
 
   private userRow(u: User): Cell[] {
-    return [u.email, u.name, u.role, u.approved ? 'Yes' : 'No', u.firstSignIn, u.lastSignIn];
+    return [
+      u.email,
+      u.name,
+      u.role,
+      u.approved ? 'Yes' : 'No',
+      u.firstSignIn,
+      u.lastSignIn,
+      u.passwordHash,
+      u.mustChangePassword ? 'Yes' : 'No',
+    ];
   }
 }
 

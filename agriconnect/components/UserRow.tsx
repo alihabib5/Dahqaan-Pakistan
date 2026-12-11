@@ -20,6 +20,21 @@ export function UserRow({
   const [r, setR] = useState<Role>(role);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [temp, setTemp] = useState('');
+
+  async function reset() {
+    if (!confirm(`Give ${email} a one-time password? Their current password stops working.`))
+      return;
+    setBusy(true);
+    const res = await send<{ password: string }>(
+      'POST',
+      `/api/users/${encodeURIComponent(email)}/password`,
+    );
+    setBusy(false);
+    if (!res.ok) return setError(res.message);
+    setError('');
+    setTemp(res.data.password);
+  }
 
   async function save(next: { role: Role; approved: boolean }) {
     if (
@@ -70,6 +85,22 @@ export function UserRow({
         >
           Remove access
         </button>
+      )}
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void reset()}
+        className="min-h-11 rounded-control border border-rule px-3 font-semibold text-primary"
+      >
+        Reset password
+      </button>
+      {temp && (
+        <p role="status" className="w-full rounded-control bg-ground p-3 text-sm">
+          One-time password for {email}:{' '}
+          <strong className="font-mono text-base select-all">{temp}</strong>
+          <br />
+          Give it to them privately. It is shown only now; they choose their own at sign-in.
+        </p>
       )}
       {error && (
         <p role="alert" className="w-full text-sm font-semibold text-danger">

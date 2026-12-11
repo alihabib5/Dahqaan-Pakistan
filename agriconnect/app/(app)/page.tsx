@@ -10,6 +10,7 @@ import {
   StatStrip,
 } from '@/components/ui';
 import { requirePage, workbook } from '@/lib/server/app';
+import { can } from '@/lib/shared/access';
 import { buildReport, MONTH } from '@/lib/server/reports';
 import { count, monthOf, rupees } from '@/lib/shared/money';
 
@@ -99,26 +100,28 @@ export default async function Dashboard({
         <Callout>{rupees(t.pending)} is waiting to be verified and is not counted yet.</Callout>
       )}
 
-      <Panel
-        title="Download a report"
-        actions={
-          <p className="text-sm text-muted">
-            {r.stamp.period}; stamped with your name and the time
-          </p>
-        }
-      >
-        <div className="flex flex-wrap gap-2">
-          <a className={quietButtonClass} href={`/api/export?format=pdf${q}`}>
-            PDF
-          </a>
-          <a className={quietButtonClass} href={`/api/export?format=xlsx${q}`}>
-            Excel (XLSX)
-          </a>
-          <a className={quietButtonClass} href={`/api/export?format=csv${q}`}>
-            CSV
-          </a>
-        </div>
-      </Panel>
+      {can(who, 'reports.view') && (
+        <Panel
+          title="Download a report"
+          actions={
+            <p className="text-sm text-muted">
+              {r.stamp.period}; stamped with your name and the time
+            </p>
+          }
+        >
+          <div className="flex flex-wrap gap-2">
+            <a className={quietButtonClass} href={`/api/export?format=pdf${q}`}>
+              PDF
+            </a>
+            <a className={quietButtonClass} href={`/api/export?format=xlsx${q}`}>
+              Excel (XLSX)
+            </a>
+            <a className={quietButtonClass} href={`/api/export?format=csv${q}`}>
+              CSV
+            </a>
+          </div>
+        </Panel>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Spending by category">

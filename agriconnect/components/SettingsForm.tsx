@@ -28,6 +28,9 @@ export function SettingsForm({ initial }: { initial: Settings }) {
       goal: goal === '' ? null : Number(goal),
       paymentMethods: items(text(f, 'paymentMethods')),
       expenseCategories: items(text(f, 'expenseCategories')),
+      orgName: text(f, 'orgName'),
+      tagline: text(f, 'tagline'),
+      contact: text(f, 'contact'),
     });
     setBusy(false);
     setDone(r.ok);
@@ -78,6 +81,41 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           className={`${inputClass} py-2`}
         />
       </Field>
+      <fieldset className="grid gap-4 border-t border-rule pt-4">
+        <legend className="pr-2 font-heading text-lg font-semibold text-primary">Branding</legend>
+        <p className="-mt-2 text-sm text-muted">
+          Shown on the sign-in page, the public page, the footer and every report.
+        </p>
+        <Field label="Organisation name" error={fields.orgName}>
+          <input
+            name="orgName"
+            required
+            maxLength={80}
+            defaultValue={initial.orgName}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="Tagline" error={fields.tagline} hint="Leave empty to show none">
+          <input
+            name="tagline"
+            maxLength={120}
+            defaultValue={initial.tagline}
+            className={inputClass}
+          />
+        </Field>
+        <Field
+          label="Contact"
+          error={fields.contact}
+          hint="An email address or an https:// link, shown on the privacy and terms pages"
+        >
+          <input
+            name="contact"
+            maxLength={200}
+            defaultValue={initial.contact}
+            className={inputClass}
+          />
+        </Field>
+      </fieldset>
       <div className="flex flex-wrap items-center gap-3" aria-live="polite">
         <button className={buttonClass} disabled={busy}>
           {busy ? 'Saving…' : 'Save settings'}

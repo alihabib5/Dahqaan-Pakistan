@@ -11,13 +11,14 @@ const NAV: { href: string; label: string; need: Action }[] = [
   { href: '/donations', label: 'Donations', need: 'dashboard.view' },
   { href: '/expenses', label: 'Expenses', need: 'dashboard.view' },
   { href: '/users', label: 'People', need: 'users.manage' },
+  { href: '/audit', label: 'Audit log', need: 'audit.view' },
   { href: '/settings', label: 'Settings', need: 'settings.edit' },
 ];
 
 const signOut = (wide: boolean) => (
   <form action="/api/auth/sign-out" method="post">
     <button
-      className={`min-h-11 rounded-control border border-white/50 px-4 font-semibold text-white transition-[background-color] duration-150 hover:bg-white/10 active:bg-white/15 ${wide ? '' : 'w-full'}`}
+      className={`min-h-11 rounded-control border border-white/50 px-4 font-semibold whitespace-nowrap text-white transition-[background-color] duration-150 hover:bg-white/10 active:bg-white/15 ${wide ? '' : 'w-full'}`}
     >
       Sign out
     </button>
@@ -34,10 +35,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const linkClass = (active: boolean) =>
     `flex min-h-11 items-center rounded-control px-3 font-semibold whitespace-nowrap transition-[background-color] duration-150 ${active ? 'bg-white text-primary' : 'text-white hover:bg-white/10'}`;
   const person = (
-    <div className="min-w-0 text-sm leading-tight">
-      <p className="truncate font-semibold text-white">{who.name || who.email}</p>
-      <p className="text-white/80">{ROLE_LABELS[who.role]}</p>
-    </div>
+    <a
+      href="/account"
+      className="block min-w-0 rounded-control px-2 py-1 text-sm leading-tight hover:bg-white/10"
+    >
+      <span className="block truncate font-semibold text-white">{who.name || who.email}</span>
+      <span className="block text-white/80">{ROLE_LABELS[who.role]}, your account</span>
+    </a>
   );
 
   return (
@@ -49,8 +53,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <span className="font-heading text-lg font-semibold">AgriConnect</span>
           </a>
 
-          {/* Wide screens: every destination in the bar. */}
-          <nav aria-label="Main" className="ml-4 hidden lg:block">
+          {/* Wide screens (1280 px and up): every destination in the bar. */}
+          <nav aria-label="Main" className="ml-4 hidden xl:block">
             <ul className="flex gap-1">
               {links.map((n) => (
                 <li key={n.href}>
@@ -65,13 +69,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               ))}
             </ul>
           </nav>
-          <div className="ml-auto hidden items-center gap-4 lg:flex">
+          <div className="ml-auto hidden items-center gap-4 xl:flex">
             {person}
             {signOut(true)}
           </div>
 
           {/* Phones and tablets: a menu that works without scripts. */}
-          <details className="group ml-auto lg:hidden">
+          <details className="group ml-auto xl:hidden">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-control border border-white/50 px-3 font-semibold transition-[background-color] duration-150 hover:bg-white/10 [&::-webkit-details-marker]:hidden">
               <MenuIcon />
               Menu

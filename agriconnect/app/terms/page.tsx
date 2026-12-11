@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
-import { CONTACT, LegalPage } from '@/components/LegalPage';
+import { Contact, LegalPage } from '@/components/LegalPage';
+import { brand } from '@/lib/server/app';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = { title: 'Terms of use', robots: { index: true, follow: true } };
 
-export default function Terms() {
+export default async function Terms() {
+  const b = await brand();
   return (
     <LegalPage title="Terms of use" updated="11 December 2026">
       <p>
@@ -53,7 +57,7 @@ export default function Terms() {
       <h2>Changes and contact</h2>
       <p>
         We may update these terms; the date at the top shows the latest version. For questions,
-        contact {CONTACT}.
+        contact <Contact brand={b} />.
       </p>
     </LegalPage>
   );

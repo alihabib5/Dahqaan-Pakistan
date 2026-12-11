@@ -162,6 +162,77 @@ describe('users and settings', () => {
     ).toBe('NOT_FOUND');
   });
 
+  it('lets an admin add someone who gets that role on first sign-in, once', async () => {
+    await wb.addUser({ email: 'field@x.org', name: '', role: 'finance' }, 'boss@x.org');
+    expect(
+      await code(wb.addUser({ email: 'field@x.org', name: '', role: 'viewer' }, 'boss@x.org')),
+    ).toBe('DUPLICATE');
+    const u = await wb.upsertOnSignIn('field@x.org', 'Field', false);
+    expect(u).toMatchObject({ role: 'finance', approved: true, name: 'Field' });
+    expect(await wb.users(true)).toHaveLength(1);
+  });
+
+  it('creates password accounts that wait for approval, and refuses taken or admin emails', async () => {
+    const u = await wb.signUp(
+      { email: 'sana@x.org', name: 'Sana', password: 'long enough pw' },
+      [],
+    );
+    expect(u).toMatchObject({ role: 'viewer', approved: false });
+    expect(u.passwordHash).toMatch(/^scrypt\$/);
+    expect(sheets.data.get('Users')?.[1]?.[6]).not.toContain('long enough pw');
+    expect(
+      await code(wb.signUp({ email: 'sana@x.org', name: 'S', password: 'another pw 1' }, [])),
+    ).toBe('DUPLICATE');
+    expect(
+      await code(
+        wb.signUp({ email: 'boss@x.org', name: 'B', password: 'another pw 1' }, ['boss@x.org']),
+      ),
+    ).toBe('DUPLICATE');
+    // An admin-added email cannot be claimed by someone typing it into sign-up.
+    await wb.addUser({ email: 'fin@x.org', name: '', role: 'finance' }, 'boss@x.org');
+    expect(
+      await code(wb.signUp({ email: 'fin@x.org', name: 'F', password: 'another pw 1' }, [])),
+    ).toBe('DUPLICATE');
+  });
+
+  it('signs in with the right password only, and lets the person change it', async () => {
+    await wb.signUp({ email: 'sana@x.org', name: 'Sana', password: 'first password' }, []);
+    expect(await code(wb.passwordSignIn('sana@x.org', 'wrong password'))).toBe('NOT_SIGNED_IN');
+    expect(await code(wb.passwordSignIn('nobody@x.org', 'first password'))).toBe('NOT_SIGNED_IN');
+    expect((await wb.passwordSignIn('sana@x.org', 'first password')).email).toBe('sana@x.org');
+    expect(await code(wb.changePassword('sana@x.org', 'wrong', 'second password'))).toBe(
+      'VALIDATION_FAILED',
+    );
+    await wb.changePassword('sana@x.org', 'first password', 'second password');
+    expect(await code(wb.passwordSignIn('sana@x.org', 'first password'))).toBe('NOT_SIGNED_IN');
+    await wb.passwordSignIn('sana@x.org', 'second password');
+  });
+
+  it('lets an admin issue a one-time password that must be changed', async () => {
+    await wb.upsertOnSignIn('boss@x.org', 'Boss', true);
+    await wb.signUp({ email: 'sana@x.org', name: 'Sana', password: 'first password' }, []);
+    const temp = await wb.resetPassword('sana@x.org', 'boss@x.org');
+    expect(temp).toHaveLength(12);
+    const u = await wb.passwordSignIn('sana@x.org', temp);
+    expect(u.mustChangePassword).toBe(true);
+    await wb.changePassword('sana@x.org', temp, 'my own password');
+    expect((await wb.users(true)).find((x) => x.email === 'sana@x.org')?.mustChangePassword).toBe(
+      false,
+    );
+    expect(await code(wb.resetPassword('boss@x.org', 'boss@x.org'))).toBe('NOT_ALLOWED');
+    // A Google account can add a password without a current one.
+    await wb.changePassword('boss@x.org', '', 'boss password 1');
+    await wb.passwordSignIn('boss@x.org', 'boss password 1');
+  });
+
+  it('reads the audit log newest first', async () => {
+    await wb.upsertOnSignIn('boss@x.org', 'Boss', true);
+    await wb.addUser({ email: 'aud@x.org', name: '', role: 'auditor' }, 'boss@x.org');
+    const log = await wb.auditLog();
+    expect(log[0]).toMatchObject({ who: 'boss@x.org', action: 'user.added', record: 'aud@x.org' });
+    expect(log.at(-1)?.action).toBe('user.joined');
+  });
+
   it('turns an unknown hand-typed role into viewer', async () => {
     await wb.upsertOnSignIn('a@x.org', 'A', false);
     const row = sheets.data.get('Users')?.[1];
@@ -178,7 +249,39 @@ describe('users and settings', () => {
       goal: 2_000_000,
       paymentMethods: ['Cash'],
       expenseCategories: ['Other'],
+      orgName: 'Dahqaan Pakistan',
+      tagline: 'Empowering Small-Scale Farmers',
+      contact: '',
     });
+    await wb.updateSettings(
+      {
+        goal: null,
+        paymentMethods: ['Cash'],
+        expenseCategories: ['Other'],
+        orgName: 'Dahqaan',
+        tagline: '',
+        contact: 'team@dahqaan.org',
+      },
+      'a',
+    );
+    expect(await wb.settings()).toMatchObject({
+      orgName: 'Dahqaan',
+      tagline: '',
+      contact: 'team@dahqaan.org',
+    });
+    expect(
+      await code(
+        wb.updateSettings(
+          {
+            goal: null,
+            paymentMethods: ['Cash'],
+            expenseCategories: ['Other'],
+            contact: 'javascript:alert(1)',
+          },
+          'a',
+        ),
+      ),
+    ).toBe('VALIDATION_FAILED');
     expect(
       await code(
         wb.updateSettings(

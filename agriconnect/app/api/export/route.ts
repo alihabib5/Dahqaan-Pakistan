@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { route, workbook } from '@/lib/server/app';
 import { AppError } from '@/lib/server/errors';
 import { toCsv, toPdf, toXlsx } from '@/lib/server/exports';
@@ -8,6 +10,13 @@ const TYPES = {
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   pdf: 'application/pdf',
 } as const;
+
+// The supplied white logo, unaltered; a report without it is better than no report.
+const logo = () =>
+  readFile(path.join(process.cwd(), 'public/brand/dahqaan-full-white.png')).then(
+    (b) => new Uint8Array(b),
+    () => undefined,
+  );
 
 export const GET = (req: Request) =>
   route(req, 'reports.view', async (who) => {
@@ -30,7 +39,9 @@ export const GET = (req: Request) =>
       f === 'csv'
         ? toCsv(r)
         : new Blob([
-            f === 'xlsx' ? new Uint8Array(await toXlsx(r)) : new Uint8Array(await toPdf(r)),
+            f === 'xlsx'
+              ? new Uint8Array(await toXlsx(r))
+              : new Uint8Array(await toPdf(r, await logo())),
           ]);
     await wb.audit(who.email, 'report.exported', f, r.stamp.period);
     return new Response(body, {

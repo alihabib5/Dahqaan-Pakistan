@@ -3,7 +3,7 @@ import { cookies, headers } from 'next/headers';
 import { z } from 'zod';
 import { redirect } from 'next/navigation';
 import { type Action, can } from '@/lib/shared/access';
-import type { User } from '@/lib/shared/schemas';
+import { BRAND_DEFAULTS, type User } from '@/lib/shared/schemas';
 import { getEnv, readServiceAccount } from './env';
 import { AppError } from './errors';
 import { GoogleDrive, type ReceiptStore } from './google-drive';
@@ -12,7 +12,7 @@ import { MemoryDrive } from './memory-drive';
 import { MemorySheets } from './memory-sheets';
 import { unseal } from './seal';
 import { allow } from './rate-limit';
-import { verify } from './tokens';
+import { sign, verify } from './tokens';
 import { Workbook } from './workbook';
 
 export const SESSION_COOKIE = '__Host-ac_session';
@@ -91,12 +91,23 @@ export async function currentUser(): Promise<User | null> {
   return (await workbook().users()).find((u) => u.email === s.email) ?? null;
 }
 
+/** The branding from Settings; the defaults when the sheet cannot be read, so public pages still render. */
+export async function brand(): Promise<{ orgName: string; tagline: string; contact: string }> {
+  try {
+    const s = await workbook().settings();
+    return { orgName: s.orgName, tagline: s.tagline, contact: s.contact };
+  } catch {
+    return BRAND_DEFAULTS;
+  }
+}
+
 /** For pages: sends people to sign in, to the waiting page, or home, as needed. */
 export async function requirePage(action: Action): Promise<User> {
   const who = await currentUser();
   if (!who)
     redirect(`/sign-in?returnTo=${encodeURIComponent((await headers()).get('x-pathname') ?? '/')}`);
   if (!who.approved) redirect('/waiting');
+  if (who.mustChangePassword) redirect('/account?reason=reset');
   if (!can(who, action)) redirect('/');
   return who;
 }
@@ -125,23 +136,53 @@ export async function route(
   req: Request,
   need: Action,
   fn: (who: User, body: unknown) => Promise<unknown>,
+  opts: { passwordChange?: boolean } = {},
 ): Promise<Response> {
-  try {
-    const write = req.method !== 'GET';
-    if (write && req.headers.get('origin') !== getEnv().APP_ORIGIN)
-      throw new AppError('NOT_ALLOWED', 'Request refused.');
+  return handle(req, async (body) => {
     const who = await currentUser();
     if (!who) throw new AppError('NOT_SIGNED_IN', 'Please sign in again.');
     if (!can(who, need)) throw new AppError('NOT_ALLOWED', 'You do not have permission for this.');
-    if (write && !allow(`w:${who.email}`, 60))
+    if (who.mustChangePassword && !opts.passwordChange)
+      throw new AppError('NOT_ALLOWED', 'Choose a new password first.');
+    if (req.method !== 'GET' && !allow(`w:${who.email}`, 60))
       throw new AppError(
         'RATE_LIMITED',
         'Too many changes in a minute. Wait a moment and try again.',
       );
+    return fn(who, body);
+  });
+}
+
+/** Sign-up and password sign-in: no session yet, so the limits are per address and per email. */
+export async function publicRoute(
+  req: Request,
+  fn: (body: unknown, ip: string) => Promise<unknown>,
+): Promise<Response> {
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
+  return handle(req, (body) => fn(body, ip));
+}
+
+/** Starts a signed session for someone who has just proved who they are. */
+export async function startSession(email: string) {
+  (await cookies()).set(SESSION_COOKIE, sign({ email }, getEnv().SESSION_SECRET, SESSION_SECONDS), {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: SESSION_SECONDS,
+  });
+}
+
+/** Same-origin check on writes (CSRF), JSON body, and one error format that never leaks internals. */
+async function handle(req: Request, fn: (body: unknown) => Promise<unknown>): Promise<Response> {
+  try {
+    const write = req.method !== 'GET';
+    if (write && req.headers.get('origin') !== getEnv().APP_ORIGIN)
+      throw new AppError('NOT_ALLOWED', 'Request refused.');
     // File uploads read their own form data; everything else is JSON.
     const isJson = req.headers.get('content-type')?.startsWith('application/json') ?? false;
     const body: unknown = write && isJson ? await req.json().catch(() => null) : null;
-    const out = await fn(who, body);
+    const out = await fn(body);
     return out instanceof Response ? out : json(200, out ?? { ok: true });
   } catch (e) {
     if (e instanceof AppError) return errorResponse(e);

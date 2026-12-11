@@ -124,10 +124,12 @@ export function Bar({
   percent,
   label,
   tall = false,
+  onDark = false,
 }: {
   percent: number;
   label?: string;
   tall?: boolean;
+  onDark?: boolean;
 }) {
   const p = Math.max(0, Math.min(100, percent));
   return (
@@ -138,8 +140,13 @@ export function Bar({
       aria-hidden={label ? undefined : true}
       preserveAspectRatio="none"
     >
-      <rect width="100%" height="100%" rx="4" className="fill-rule" />
-      <rect width={`${String(p)}%`} height="100%" rx="4" className="fill-primary" />
+      <rect width="100%" height="100%" rx="4" className={onDark ? 'fill-white/20' : 'fill-rule'} />
+      <rect
+        width={`${String(p)}%`}
+        height="100%"
+        rx="4"
+        className={onDark ? 'fill-highlight' : 'fill-primary'}
+      />
     </svg>
   );
 }
