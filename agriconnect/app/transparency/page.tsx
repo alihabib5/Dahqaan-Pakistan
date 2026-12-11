@@ -72,7 +72,7 @@ export default async function Transparency() {
                 label={`${String(data.t.percent)}% of the goal raised`}
               />
               <p className="mt-2">
-                {data.t.percent}% raised · {rupees(data.t.remaining ?? 0)} to go
+                {data.t.percent}% raised, {rupees(data.t.remaining ?? 0)} to go
               </p>
             </Panel>
           )}
@@ -125,15 +125,18 @@ export default async function Transparency() {
           </Panel>
         </>
       )}
-      <footer className="text-sm text-muted">
-        Dahqaan Pakistan · Empowering Small-Scale Farmers · Figures update as they are recorded. ·{' '}
-        <a className="underline" href="/privacy">
-          Privacy policy
-        </a>{' '}
-        ·{' '}
-        <a className="underline" href="/terms">
-          Terms of use
-        </a>
+      <footer className="space-y-1 text-sm text-muted">
+        <p>
+          Run by Dahqaan Pakistan with small-scale farmers. Figures update as they are recorded.
+        </p>
+        <p className="flex flex-wrap gap-x-5">
+          <a className="underline underline-offset-4" href="/privacy">
+            Privacy policy
+          </a>
+          <a className="underline underline-offset-4" href="/terms">
+            Terms of use
+          </a>
+        </p>
       </footer>
     </main>
   );

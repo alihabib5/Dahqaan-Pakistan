@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
+import { MenuIcon } from '@/components/icons';
 import { Logo } from '@/components/ui';
 import { requirePage } from '@/lib/server/app';
 import { type Action, can } from '@/lib/shared/access';
@@ -13,63 +14,120 @@ const NAV: { href: string; label: string; need: Action }[] = [
   { href: '/settings', label: 'Settings', need: 'settings.edit' },
 ];
 
+const signOut = (wide: boolean) => (
+  <form action="/api/auth/sign-out" method="post">
+    <button
+      className={`min-h-11 rounded-control border border-white/50 px-4 font-semibold text-white transition-[background-color] duration-150 hover:bg-white/10 active:bg-white/15 ${wide ? '' : 'w-full'}`}
+    >
+      Sign out
+    </button>
+  </form>
+);
+
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const who = await requirePage('dashboard.view');
   const path = (await headers()).get('x-pathname') ?? '/';
+  const links = NAV.filter((n) => can(who, n.need)).map((n) => ({
+    ...n,
+    active: n.href === '/' ? path === '/' : path.startsWith(n.href),
+  }));
+  const linkClass = (active: boolean) =>
+    `flex min-h-11 items-center rounded-control px-3 font-semibold whitespace-nowrap transition-[background-color] duration-150 ${active ? 'bg-white text-primary' : 'text-white hover:bg-white/10'}`;
+  const person = (
+    <div className="min-w-0 text-sm leading-tight">
+      <p className="truncate font-semibold text-white">{who.name || who.email}</p>
+      <p className="text-white/80">{ROLE_LABELS[who.role]}</p>
+    </div>
+  );
+
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
-      <header className="bg-primary text-white md:min-h-dvh">
-        <div className="flex items-center justify-between gap-3 p-4 md:block">
-          <Logo white />
-          <p className="font-heading text-lg font-semibold md:mt-3">AgriConnect</p>
-        </div>
-        <nav aria-label="Main" className="overflow-x-auto px-2 pb-3 md:px-3">
-          <ul className="flex gap-1 md:flex-col">
-            {NAV.filter((n) => can(who, n.need)).map((n) => {
-              const active = n.href === '/' ? path === '/' : path.startsWith(n.href);
-              return (
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-20 bg-primary pt-[env(safe-area-inset-top)] text-white shadow-bar">
+        <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-4 px-[max(1rem,env(safe-area-inset-left))]">
+          <a href="/" className="flex shrink-0 items-center gap-3 rounded-control">
+            <Logo white />
+            <span className="font-heading text-lg font-semibold">AgriConnect</span>
+          </a>
+
+          {/* Wide screens: every destination in the bar. */}
+          <nav aria-label="Main" className="ml-4 hidden lg:block">
+            <ul className="flex gap-1">
+              {links.map((n) => (
                 <li key={n.href}>
                   <a
                     href={n.href}
-                    aria-current={active ? 'page' : undefined}
-                    className={`block whitespace-nowrap rounded-control px-3 py-2 font-semibold ${active ? 'bg-white text-primary' : 'text-white hover:bg-white/10'}`}
+                    aria-current={n.active ? 'page' : undefined}
+                    className={linkClass(n.active)}
                   >
                     {n.label}
                   </a>
                 </li>
-              );
-            })}
-            <li>
-              <a
-                href="/transparency"
-                className="block whitespace-nowrap rounded-control px-3 py-2 text-white/90 hover:bg-white/10"
-              >
-                Public page ↗
-              </a>
-            </li>
-          </ul>
-        </nav>
-        <div className="hidden border-t border-white/15 p-4 text-sm md:block">
-          <p className="truncate font-semibold">{who.name || who.email}</p>
-          <p className="text-white/80">{ROLE_LABELS[who.role]}</p>
-          <form action="/api/auth/sign-out" method="post" className="mt-3">
-            <button className="min-h-11 rounded-control border border-white/60 px-3 font-semibold hover:bg-white/10">
-              Sign out
-            </button>
-          </form>
+              ))}
+            </ul>
+          </nav>
+          <div className="ml-auto hidden items-center gap-4 lg:flex">
+            {person}
+            {signOut(true)}
+          </div>
+
+          {/* Phones and tablets: a menu that works without scripts. */}
+          <details className="group ml-auto lg:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-control border border-white/50 px-3 font-semibold transition-[background-color] duration-150 hover:bg-white/10 [&::-webkit-details-marker]:hidden">
+              <MenuIcon />
+              Menu
+            </summary>
+            <div className="absolute inset-x-0 top-full border-t border-white/15 bg-primary px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-drop">
+              <nav aria-label="Main">
+                <ul className="mx-auto grid max-w-6xl gap-1 sm:grid-cols-2">
+                  {links.map((n) => (
+                    <li key={n.href}>
+                      <a
+                        href={n.href}
+                        aria-current={n.active ? 'page' : undefined}
+                        className={linkClass(n.active)}
+                      >
+                        {n.label}
+                      </a>
+                    </li>
+                  ))}
+                  <li>
+                    <a href="/transparency" className={linkClass(false)}>
+                      Public page
+                    </a>
+                  </li>
+                </ul>
+              </nav>
+              <div className="mx-auto mt-3 flex max-w-6xl items-center justify-between gap-4 border-t border-white/15 pt-3">
+                {person}
+                {signOut(true)}
+              </div>
+            </div>
+          </details>
         </div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
+      <main
+        id="main"
+        className="mx-auto w-full max-w-6xl space-y-6 px-[max(1rem,env(safe-area-inset-left))] py-6 sm:space-y-8 sm:py-8"
+      >
         {children}
-        <form action="/api/auth/sign-out" method="post" className="md:hidden">
-          <p className="text-sm text-muted">
-            Signed in as {who.email} ({ROLE_LABELS[who.role]})
-          </p>
-          <button className="mt-2 min-h-11 rounded-control border border-rule px-3 font-semibold text-primary">
-            Sign out
-          </button>
-        </form>
       </main>
+      <footer className="mx-auto max-w-6xl px-4 pb-8 text-sm text-muted">
+        <a href="/transparency" className="font-semibold text-primary underline underline-offset-4">
+          Public page
+        </a>
+        <span className="mx-2" aria-hidden="true">
+          /
+        </span>
+        <a href="/privacy" className="underline underline-offset-4">
+          Privacy
+        </a>
+        <span className="mx-2" aria-hidden="true">
+          /
+        </span>
+        <a href="/terms" className="underline underline-offset-4">
+          Terms
+        </a>
+      </footer>
     </div>
   );
 }

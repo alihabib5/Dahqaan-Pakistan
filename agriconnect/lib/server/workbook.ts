@@ -36,6 +36,7 @@ export const TABS = {
       'Reviewed by',
       'Reviewed at',
       'Void reason',
+      'Receipt link',
     ],
     rules: [{ kind: 'freezeHeader' }, { kind: 'unique', column: 'G' }, { kind: 'warnOnEdit' }],
   },
@@ -99,6 +100,9 @@ const DEFAULT_SETTINGS: Settings = {
   ],
 };
 
+// Encrypted with the session secret, so people who can read the sheet cannot use it.
+const DRIVE_LABEL = 'Drive connection (encrypted, do not edit)';
+
 const monthTab = (month: string, kind: 'Donations' | 'Expenses') => `${month} ${kind}`;
 const newId = (prefix: string) =>
   `${prefix}-${Date.now().toString(36).toUpperCase()}-${randomBytes(3).toString('hex').toUpperCase()}`;
@@ -130,6 +134,9 @@ export class Workbook {
 
   private async setUp() {
     const existing = new Set(await this.sheets.tabs());
+    // Receipt link was added to Donations later: refresh that header on sheets made before it.
+    if (existing.has(TABS.donations.name))
+      await this.sheets.write(TABS.donations.name, 1, [TABS.donations.header], 'raw');
     for (const t of Object.values(TABS)) {
       if (existing.has(t.name) || !(await this.claimTab(t.name))) continue;
       await this.sheets.write(t.name, 1, [t.header], 'raw');
@@ -204,6 +211,7 @@ export class Workbook {
           enteredAt: str(c[10]),
           reviewedBy: str(c[11]),
           reviewedAt: str(c[12]),
+          receiptLink: str(c[14]),
           row,
         };
       }),
@@ -511,6 +519,19 @@ export class Workbook {
     );
   }
 
+  /** The sealed Google Drive connection (row 5 of Settings), or '' when Drive is not connected. */
+  async driveConnection(): Promise<string> {
+    const rows = await this.rows(TABS.settings);
+    return str(rows.find((r) => str(r.cells[0]) === DRIVE_LABEL)?.cells[1]);
+  }
+
+  async setDriveConnection(sealed: string, account: string, by: string) {
+    await this.ensure();
+    await this.sheets.write(TABS.settings.name, 5, [[DRIVE_LABEL, sealed]], 'raw');
+    this.forget(TABS.settings);
+    await this.audit(by, 'drive.connected', 'Settings', `receipts saved to ${account}'s Drive`);
+  }
+
   private async writeSettings(s: Settings) {
     await this.sheets.write(
       TABS.settings.name,
@@ -608,6 +629,7 @@ export class Workbook {
       d.reviewedBy,
       d.reviewedAt,
       voidReason,
+      d.receiptLink,
     ];
   }
 

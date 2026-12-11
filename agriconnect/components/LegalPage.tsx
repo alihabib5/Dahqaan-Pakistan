@@ -38,7 +38,7 @@ export function LegalPage({
       </a>
       <div>
         <h1 className="text-3xl font-semibold">{title}</h1>
-        <p className="text-muted">AgriConnect by Dahqaan Pakistan · Last updated {updated}</p>
+        <p className="text-muted">AgriConnect by Dahqaan Pakistan. Last updated {updated}.</p>
       </div>
       <div className="space-y-5 rounded-panel border border-rule bg-surface p-4 sm:p-8 [&_h2]:mt-2 [&_h2]:text-xl [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1">
         {children}

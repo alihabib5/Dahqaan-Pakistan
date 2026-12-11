@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 export const buttonClass =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-primary px-4 font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#0a5c30] active:scale-[0.97] disabled:opacity-60';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-primary px-4 font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-primary/90 active:scale-[0.97] disabled:opacity-60';
 export const quietButtonClass =
   'inline-flex min-h-11 items-center justify-center rounded-control border border-rule bg-surface px-4 font-semibold text-primary transition-[background-color,transform] duration-150 hover:bg-ground active:scale-[0.97] disabled:opacity-60';
 export const inputClass =
@@ -17,7 +17,7 @@ export function Panel({
   actions?: ReactNode;
 }) {
   return (
-    <section className="rounded-panel border border-rule bg-surface p-4 shadow-[0_1px_2px_rgb(23_33_27/0.06)] sm:p-6">
+    <section className="rounded-panel border border-rule bg-surface p-4 shadow-panel sm:p-6">
       {(title ?? actions) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           {title && <h2 className="text-lg font-semibold">{title}</h2>}
@@ -29,29 +29,39 @@ export function Panel({
   );
 }
 
+/** One figure in a stat strip: label, value, a plain note. Lives inside <StatStrip>. */
 export function Stat({
   label,
   value,
   note,
   strong,
+  children,
 }: {
   label: string;
   value: string;
   note?: string;
   strong?: boolean;
+  children?: ReactNode;
 }) {
   return (
-    <div
-      className={`rounded-panel border p-4 ${strong ? 'border-primary bg-primary text-white' : 'border-rule bg-surface'}`}
-    >
-      <p className={`text-sm ${strong ? 'text-white/85' : 'text-muted'}`}>{label}</p>
-      <p
-        className={`mt-1 font-heading text-2xl font-semibold ${strong ? 'text-white' : 'text-primary'}`}
+    <div className="min-w-0 border-rule p-4 max-sm:not-first:border-t sm:p-5 sm:nth-[n+3]:border-t sm:even:border-l lg:nth-[n+3]:border-t-0 lg:not-first:border-l">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd
+        className={`mt-1 font-heading font-semibold break-words text-primary ${strong ? 'text-3xl' : 'text-2xl'}`}
       >
         {value}
-      </p>
-      {note && <p className={`mt-1 text-sm ${strong ? 'text-white/85' : 'text-muted'}`}>{note}</p>}
+      </dd>
+      {note && <dd className="mt-1 text-sm text-muted">{note}</dd>}
+      {children}
     </div>
+  );
+}
+
+export function StatStrip({ children }: { children: ReactNode }) {
+  return (
+    <dl className="grid rounded-panel border border-rule bg-surface shadow-panel sm:grid-cols-2 lg:grid-cols-4">
+      {children}
+    </dl>
   );
 }
 
@@ -133,3 +143,56 @@ export function Bar({
     </svg>
   );
 }
+
+/** A screen's title, one line on what it holds, and its main action. */
+export function PageHead({
+  title,
+  lede,
+  action,
+}: {
+  title: string;
+  lede: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="min-w-0 max-w-2xl">
+        <h1 className="text-[1.75rem] leading-tight font-semibold sm:text-3xl">{title}</h1>
+        <p className="mt-1 text-muted">{lede}</p>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/** A note that needs attention, tinted, not shouting. */
+export function Callout({
+  children,
+  tone = 'notice',
+}: {
+  children: ReactNode;
+  tone?: 'notice' | 'danger';
+}) {
+  return (
+    <p
+      role={tone === 'danger' ? 'alert' : undefined}
+      className={`rounded-control px-4 py-3 ${tone === 'danger' ? 'bg-danger/10 font-semibold text-danger' : 'bg-highlight/25 text-ink'}`}
+    >
+      {children}
+    </p>
+  );
+}
+
+/**
+ * A ledger: a real table on wide screens; under 48rem each row stacks as a labelled card
+ * (cells carry data-label, shown before the value).
+ */
+export const ledger = {
+  table: 'w-full border-collapse text-left max-md:block',
+  head: 'text-sm text-muted max-md:sr-only',
+  th: 'py-2 pr-4 font-semibold whitespace-nowrap last:pr-0',
+  body: 'max-md:block',
+  row: 'border-t border-rule align-top max-md:grid max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-3 max-md:py-4',
+  cell: 'py-3 pr-4 last:pr-0 max-md:p-0 max-md:before:block max-md:before:text-sm max-md:before:text-muted max-md:before:content-[attr(data-label)]',
+  wide: 'max-md:col-span-2',
+};

@@ -6,8 +6,11 @@ import { type Action, can } from '@/lib/shared/access';
 import type { User } from '@/lib/shared/schemas';
 import { getEnv, readServiceAccount } from './env';
 import { AppError } from './errors';
+import { GoogleDrive, type ReceiptStore } from './google-drive';
 import { GoogleSheetsClient } from './google-sheets';
+import { MemoryDrive } from './memory-drive';
 import { MemorySheets } from './memory-sheets';
+import { unseal } from './seal';
 import { allow } from './rate-limit';
 import { verify } from './tokens';
 import { Workbook } from './workbook';
@@ -21,7 +24,23 @@ export const LoginSchema = z.object({
   nonce: z.string(),
   verifier: z.string(),
   returnTo: z.string(),
+  /** 'drive' when an admin is connecting Google Drive for receipts, not signing in. */
+  purpose: z.enum(['signin', 'drive']).default('signin'),
 });
+
+/**
+ * Removes a __Host- cookie. Browsers ignore a removal without Secure and Path=/, which a plain
+ * cookies().delete() leaves out, so sign-out silently kept the session.
+ */
+export async function clearCookie(name: string) {
+  (await cookies()).set(name, '', {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 0,
+  });
+}
 
 /** Local preview only: an in-memory sheet and a stand-in sign-in. Never on in production. */
 export const previewMode = () =>
@@ -40,6 +59,25 @@ export function workbook(): Workbook {
     );
   }
   return wb;
+}
+
+let driveCache: { sealed: string; store: ReceiptStore } | undefined;
+/** Where receipts are saved, or null until an admin connects Google Drive in Settings. */
+export async function receiptStore(): Promise<ReceiptStore | null> {
+  if (previewMode()) {
+    const g = globalThis as { agriconnectPreviewDrive?: MemoryDrive };
+    return (g.agriconnectPreviewDrive ??= new MemoryDrive());
+  }
+  const env = getEnv();
+  const sealed = await workbook().driveConnection();
+  if (driveCache?.sealed === sealed) return driveCache.store;
+  const token = sealed ? unseal(sealed, env.SESSION_SECRET) : null;
+  if (!token) return null;
+  driveCache = {
+    sealed,
+    store: new GoogleDrive(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, token),
+  };
+  return driveCache.store;
 }
 
 /** The signed-in person, re-read from the Users tab so role and approval changes apply at once. */
@@ -61,6 +99,17 @@ export async function requirePage(action: Action): Promise<User> {
   if (!who.approved) redirect('/waiting');
   if (!can(who, action)) redirect('/');
   return who;
+}
+
+/** Logs why something failed without personal data or secrets: our own error messages name settings, never values. */
+export function logFailure(where: string, e: unknown) {
+  console.error(
+    JSON.stringify({
+      level: 'error',
+      msg: `${where} failed`,
+      reason: e instanceof Error ? e.message : 'unknown',
+    }),
+  );
 }
 
 const json = (status: number, body: unknown) =>
@@ -89,7 +138,9 @@ export async function route(
         'RATE_LIMITED',
         'Too many changes in a minute. Wait a moment and try again.',
       );
-    const body: unknown = write ? await req.json().catch(() => null) : null;
+    // File uploads read their own form data; everything else is JSON.
+    const isJson = req.headers.get('content-type')?.startsWith('application/json') ?? false;
+    const body: unknown = write && isJson ? await req.json().catch(() => null) : null;
     const out = await fn(who, body);
     return out instanceof Response ? out : json(200, out ?? { ok: true });
   } catch (e) {

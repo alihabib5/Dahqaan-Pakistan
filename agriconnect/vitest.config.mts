@@ -17,6 +17,7 @@ export default defineConfig({
         'lib/**/*.test.ts',
         'lib/server/google-sheets.ts',
         'lib/server/google-oauth.ts',
+        'lib/server/google-drive.ts',
         'lib/server/app.ts',
       ],
       thresholds: { lines: 80, branches: 80, functions: 80, statements: 80 },

@@ -1,0 +1,153 @@
+{
+ "theme": null,
+ "format": "wav",
+ "formats": [
+  "wav"
+ ],
+ "sounds": [
+  {
+   "name": "music",
+   "file": "music.wav",
+   "files": [
+    "music.wav"
+   ],
+   "sound": "bed/warm",
+   "dur_s": 21.448,
+   "lufs_max": -24.0,
+   "loop": true,
+   "ok": true,
+   "pitch": "F3"
+  },
+  {
+   "name": "intro",
+   "file": "intro.wav",
+   "files": [
+    "intro.wav"
+   ],
+   "sound": "thump/door",
+   "dur_s": 0.204,
+   "lufs_max": -23.6,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 1,
+    "of": 2,
+    "recording": "recording 1 of 2"
+   }
+  },
+  {
+   "name": "land",
+   "file": "land.wav",
+   "files": [
+    "land.wav"
+   ],
+   "sound": "thump/door",
+   "dur_s": 0.204,
+   "lufs_max": -25.3,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 2,
+    "of": 2,
+    "recording": "recording 2 of 2"
+   }
+  },
+  {
+   "name": "refuse",
+   "file": "refuse.wav",
+   "files": [
+    "refuse.wav"
+   ],
+   "sound": "error/knock",
+   "dur_s": 0.499,
+   "lufs_max": -20.8,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "tick_1",
+   "file": "tick_1.wav",
+   "files": [
+    "tick_1.wav"
+   ],
+   "sound": "tick/key",
+   "dur_s": 0.07,
+   "lufs_max": -20.2,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 1,
+    "of": 2,
+    "recording": "recording 1 of 2"
+   }
+  },
+  {
+   "name": "tick_2",
+   "file": "tick_2.wav",
+   "files": [
+    "tick_2.wav"
+   ],
+   "sound": "tick/key",
+   "dur_s": 0.054,
+   "lufs_max": -22.2,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 2,
+    "of": 2,
+    "recording": "recording 2 of 2"
+   }
+  },
+  {
+   "name": "tick_3",
+   "file": "tick_3.wav",
+   "files": [
+    "tick_3.wav"
+   ],
+   "sound": "tick/key",
+   "dur_s": 0.068,
+   "lufs_max": -20.2,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 1,
+    "of": 2,
+    "recording": "recording 1 of 2"
+   }
+  },
+  {
+   "name": "tick_4",
+   "file": "tick_4.wav",
+   "files": [
+    "tick_4.wav"
+   ],
+   "sound": "tick/key",
+   "dur_s": 0.05,
+   "lufs_max": -22.1,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 2,
+    "of": 2,
+    "recording": "recording 2 of 2"
+   }
+  },
+  {
+   "name": "logo",
+   "file": "logo.wav",
+   "files": [
+    "logo.wav"
+   ],
+   "sound": "logo/bag",
+   "dur_s": 0.501,
+   "lufs_max": -21.2,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 1,
+    "of": 1,
+    "recording": "recording 1 of 1"
+   }
+  }
+ ]
+}

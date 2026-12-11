@@ -202,3 +202,25 @@ describe('users and settings', () => {
     expect(sheets.data.get('Sign-ins')?.[1]?.slice(1)).toEqual(['a@x.org', 'ok']);
   });
 });
+
+describe('receipts and the Drive connection', () => {
+  it('keeps a donation receipt link, and adds the column to older sheets', async () => {
+    await sheets.addTab('Donations');
+    await sheets.write('Donations', 1, [TABS.donations.header.slice(0, 14)]);
+    const link = 'https://drive.google.com/file/d/1AbCdEfGhIjK/view';
+    await wb.addDonation(donation({ receiptLink: link }), 'fin@x.org');
+    expect(sheets.data.get('Donations')?.[0]?.[14]).toBe('Receipt link');
+    expect((await wb.donations(true))[0]?.receiptLink).toBe(link);
+  });
+
+  it('stores the sealed Drive grant beside the settings without disturbing them', async () => {
+    expect(await wb.driveConnection()).toBe('');
+    await wb.setDriveConnection('v1.sealed', 'owner@x.org', 'admin@x.org');
+    await wb.updateSettings(
+      { goal: 9000, paymentMethods: ['Cash'], expenseCategories: ['Other'] },
+      'a',
+    );
+    expect(await wb.driveConnection()).toBe('v1.sealed');
+    expect((await wb.settings()).goal).toBe(9000);
+  });
+});

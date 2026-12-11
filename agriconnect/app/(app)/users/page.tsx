@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { UserRow } from '@/components/UserRow';
-import { Empty, Panel } from '@/components/ui';
+import { Empty, PageHead, Panel } from '@/components/ui';
 import { requirePage, workbook } from '@/lib/server/app';
 import { ROLE_LABELS } from '@/lib/shared/schemas';
 
@@ -18,7 +18,9 @@ export default async function UsersPage() {
           <div>
             <p className="font-semibold">{u.name || u.email}</p>
             <p className="text-sm text-muted">
-              {u.email} · {u.approved ? ROLE_LABELS[u.role] : 'Waiting'} · last sign-in{' '}
+              {u.email}
+              <br />
+              {u.approved ? ROLE_LABELS[u.role] : 'Waiting'}, last signed in{' '}
               {u.lastSignIn || 'never'}
             </p>
           </div>
@@ -34,13 +36,10 @@ export default async function UsersPage() {
   );
   return (
     <>
-      <div>
-        <h1 className="text-3xl font-semibold">People</h1>
-        <p className="text-muted">
-          Anyone can sign in with Google, but sees nothing until an admin approves them. Admin:
-          everything. Finance: record and review money. Viewer: dashboard and reports.
-        </p>
-      </div>
+      <PageHead
+        title="People"
+        lede="Anyone can sign in with Google, but sees nothing until an admin approves them. Admin: everything. Finance: record and review money. Viewer: dashboard and reports."
+      />
       <Panel title={`Waiting for approval (${String(waiting.length)})`}>
         {waiting.length ? list(waiting) : <Empty>Nobody is waiting.</Empty>}
       </Panel>

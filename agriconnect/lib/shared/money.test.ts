@@ -16,6 +16,7 @@ const d = (
   amount,
   paymentMethod: 'Cash',
   transactionId: 'x',
+  receiptLink: '',
   notes: '',
   status,
   enteredBy: '',

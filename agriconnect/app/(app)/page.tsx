@@ -1,5 +1,14 @@
 import type { Metadata } from 'next';
-import { Bar, Empty, Panel, quietButtonClass, Stat } from '@/components/ui';
+import {
+  Bar,
+  Callout,
+  Empty,
+  PageHead,
+  Panel,
+  quietButtonClass,
+  Stat,
+  StatStrip,
+} from '@/components/ui';
 import { requirePage, workbook } from '@/lib/server/app';
 import { buildReport, MONTH } from '@/lib/server/reports';
 import { count, monthOf, rupees } from '@/lib/shared/money';
@@ -30,34 +39,32 @@ export default async function Dashboard({
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-semibold">Dashboard</h1>
-          <p className="text-muted">
-            Raised counts verified donations only. Amounts in whole rupees.
-          </p>
-        </div>
-        <form className="flex items-end gap-2" method="get">
-          <label className="grid gap-1 text-sm font-semibold">
-            Period
-            <select
-              name="month"
-              defaultValue={month ?? ''}
-              className="min-h-11 rounded-control border border-rule bg-surface px-3"
-            >
-              <option value="">All time</option>
-              {months.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className={quietButtonClass}>Show</button>
-        </form>
-      </div>
+      <PageHead
+        title="Dashboard"
+        lede="Raised counts verified donations only. Amounts in whole rupees."
+        action={
+          <form className="flex items-end gap-2" method="get">
+            <label className="grid gap-1 text-sm font-semibold">
+              Period
+              <select
+                name="month"
+                defaultValue={month ?? ''}
+                className="min-h-11 rounded-control border border-rule bg-surface px-3"
+              >
+                <option value="">All time</option>
+                {months.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className={quietButtonClass}>Show</button>
+          </form>
+        }
+      />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <StatStrip>
         <Stat
           strong
           label="Raised"
@@ -80,15 +87,16 @@ export default async function Dashboard({
                 : 'An admin can set it in Settings'
               : `${String(t.percent)}% reached, ${rupees(t.remaining ?? 0)} to go`
           }
-        />
-      </div>
-      {t.goal !== null && t.percent !== null && (
-        <Bar tall percent={t.percent} label={`${String(t.percent)}% of the goal raised`} />
-      )}
+        >
+          {t.goal !== null && t.percent !== null && (
+            <div className="mt-3">
+              <Bar tall percent={t.percent} label={`${String(t.percent)}% of the goal raised`} />
+            </div>
+          )}
+        </Stat>
+      </StatStrip>
       {t.pending > 0 && (
-        <p className="rounded-control border-l-4 border-highlight bg-surface p-3">
-          {rupees(t.pending)} is waiting to be verified and is not counted yet.
-        </p>
+        <Callout>{rupees(t.pending)} is waiting to be verified and is not counted yet.</Callout>
       )}
 
       <Panel

@@ -14,14 +14,17 @@ export class GoogleSignIn {
     this.client = new OAuth2Client({ clientId, clientSecret, redirectUri });
   }
 
-  url(p: { state: string; nonce: string; codeChallenge: string }) {
+  /** With drive: also asks to save receipts in that account's Drive (only files the app makes). */
+  url(p: { state: string; nonce: string; codeChallenge: string; drive?: boolean }) {
     return this.client.generateAuthUrl({
-      scope: ['openid', 'email', 'profile'],
+      scope: p.drive
+        ? ['openid', 'email', 'https://www.googleapis.com/auth/drive.file']
+        : ['openid', 'email', 'profile'],
       state: p.state,
       nonce: p.nonce,
       code_challenge: p.codeChallenge,
       code_challenge_method: CodeChallengeMethod.S256,
-      prompt: 'select_account',
+      ...(p.drive ? { access_type: 'offline', prompt: 'consent' } : { prompt: 'select_account' }),
     });
   }
 
@@ -33,6 +36,11 @@ export class GoogleSignIn {
     ).getPayload();
     if (!p?.email || p.email_verified !== true || p.nonce !== nonce)
       throw new AppError('NOT_SIGNED_IN', 'Google could not confirm this email address.');
-    return { email: p.email.toLowerCase(), name: p.name ?? p.email };
+    return {
+      email: p.email.toLowerCase(),
+      name: p.name ?? p.email,
+      refreshToken: tokens.refresh_token ?? '',
+      scopes: tokens.scope ?? '',
+    };
   }
 }

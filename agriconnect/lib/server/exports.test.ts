@@ -12,6 +12,7 @@ const d = (o: Partial<Donation>): Donation => ({
   amount: 1000,
   paymentMethod: 'JazzCash',
   transactionId: 'TX1',
+  receiptLink: '',
   notes: '',
   status: 'Verified',
   enteredBy: 'a',

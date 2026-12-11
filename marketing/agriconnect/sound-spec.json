@@ -1,0 +1,8 @@
+{"format": "wav", "sounds": [
+ {"name": "music", "want": "a seamless loop of slow warm electric piano chords", "sound": "bed/warm", "loop": true},
+ {"name": "intro", "want": "a soft low thump when the logo appears", "sound": "thump/door"},
+ {"name": "land", "want": "a soft low thump when the row lands in the sheet", "sound": "thump/door", "seed": 1},
+ {"name": "refuse", "want": "a short soft muted error sound when a duplicate entry is refused, not harsh"},
+ {"name": "tick", "want": "a bright dry tick as a number appears", "sound": "tick/key", "n": 4},
+ {"name": "logo", "want": "a heavy bag dropped, low, on the logo end card", "sound": "logo/bag"}
+]}

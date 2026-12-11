@@ -1,3 +1,8 @@
+/* Hallmark · redesign: full · scope: app · shape: app screen · theme: brand (Dahqaan Pakistan, CLAUDE.md) · v2.0.0
+ * critique: a money ledger first; the record form stays beside it on desktop and folds above it on phones; brand green carries the bar and the primary action only
+ * dropped "Empowering Small-Scale Farmers" from the public page footer · 19 names the word; the line now says who runs it
+ * dismissed 49 · the receipt dropzone is a full-width two-line button, its title and its hint, never a single label
+ * built: the project · signature: the donations ledger, a table on wide screens and labelled cards on phones */
 @import 'tailwindcss';
 
 /* Dahqaan Pakistan brand (CLAUDE.md). Sunflower never carries white text; Leaf is for shapes only. */
@@ -14,33 +19,71 @@
   --color-danger: #a3261a;
   --font-heading: var(--font-jost), system-ui, sans-serif;
   --font-body: var(--font-source-sans), system-ui, sans-serif;
+  --shadow-panel: 0 1px 2px rgb(23 33 27 / 0.06);
+  --shadow-bar: 0 1px 0 rgb(0 0 0 / 0.15);
+  --shadow-drop: 0 12px 24px -12px rgb(0 0 0 / 0.4);
   --radius-control: 6px;
   --radius-panel: 10px;
 }
 
-html,
-body {
-  overflow-x: clip;
+/* In the base layer, so a Tailwind class on the same element still wins. */
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+  html {
+    scroll-padding-top: 5rem;
+    accent-color: var(--color-primary);
+    scrollbar-color: color-mix(in oklab, var(--color-primary) 45%, var(--color-ground))
+      var(--color-ground);
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-highlight) 55%, transparent);
+    color: var(--color-ink);
+  }
+  input,
+  textarea {
+    caret-color: var(--color-primary);
+  }
+  summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    color: var(--color-primary);
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
 }
-body {
-  background: var(--color-ground);
-  color: var(--color-ink);
-  font-family: var(--font-body);
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-  font-variant-numeric: tabular-nums;
-}
-h1,
-h2,
-h3 {
-  font-family: var(--font-heading);
-  color: var(--color-primary);
-  text-wrap: balance;
-}
-p {
-  text-wrap: pretty;
-}
+
+/* Outside the layer on purpose: the focus ring must beat any outline-none class. */
+/* Green on the light ground (sunflower there is under 3:1); sunflower on the green bar and buttons. */
 :focus-visible {
-  outline: 3px solid var(--color-highlight);
+  outline: 3px solid var(--color-primary);
   outline-offset: 2px;
+}
+.bg-primary :focus-visible,
+.bg-primary:focus-visible {
+  outline-color: var(--color-highlight);
 }

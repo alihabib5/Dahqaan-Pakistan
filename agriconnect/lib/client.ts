@@ -29,6 +29,27 @@ export async function send<T = unknown>(
   }
 }
 
+/** Uploads one receipt; the answer is its Drive link. */
+export async function uploadReceipt(file: File): Promise<SendResult<{ link: string }>> {
+  const form = new FormData();
+  form.set('file', file);
+  try {
+    const res = await fetch('/api/receipts', { method: 'POST', body: form });
+    const json = (await res.json().catch(() => null)) as {
+      link?: string;
+      error?: { message?: string; fields?: Record<string, string> };
+    } | null;
+    if (res.ok && json?.link) return { ok: true, data: { link: json.link } };
+    return {
+      ok: false,
+      message: json?.error?.message ?? 'The receipt did not upload. Try again.',
+      fields: json?.error?.fields ?? {},
+    };
+  } catch {
+    return { ok: false, message: 'No connection. The receipt did not upload.', fields: {} };
+  }
+}
+
 /** A text field's value from a form ('' when missing). */
 export const text = (f: FormData, name: string) => {
   const v = f.get(name);

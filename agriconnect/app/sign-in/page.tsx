@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { AuthCard } from '@/components/AuthCard';
-import { buttonClass } from '@/components/ui';
+import { buttonClass, Callout } from '@/components/ui';
 import { currentUser, previewMode } from '@/lib/server/app';
 
 export const metadata: Metadata = { title: 'Sign in' };
@@ -24,14 +24,7 @@ export default async function SignIn({
         Record and review AgriConnect donations and spending. New accounts see nothing until an
         admin approves them.
       </p>
-      {error && (
-        <p
-          role="alert"
-          className="rounded-control border-l-4 border-danger bg-ground p-3 font-semibold text-danger"
-        >
-          {MESSAGES[error] ?? MESSAGES.SIGN_IN_FAILED}
-        </p>
-      )}
+      {error && <Callout tone="danger">{MESSAGES[error] ?? MESSAGES.SIGN_IN_FAILED}</Callout>}
       <a
         href={`/api/auth/start${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`}
         className={`${buttonClass} w-full`}
@@ -46,19 +39,26 @@ export default async function SignIn({
           </a>
         </p>
       )}
-      <p className="text-sm">
-        <a href="/transparency" className="font-semibold text-primary underline underline-offset-4">
-          See the public figures
-        </a>{' '}
-        ·{' '}
-        <a href="/privacy" className="text-primary underline underline-offset-4">
-          Privacy
-        </a>{' '}
-        ·{' '}
-        <a href="/terms" className="text-primary underline underline-offset-4">
-          Terms
-        </a>
-      </p>
+      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <li>
+          <a
+            href="/transparency"
+            className="font-semibold text-primary underline underline-offset-4"
+          >
+            See the public figures
+          </a>
+        </li>
+        <li>
+          <a href="/privacy" className="text-primary underline underline-offset-4">
+            Privacy
+          </a>
+        </li>
+        <li>
+          <a href="/terms" className="text-primary underline underline-offset-4">
+            Terms
+          </a>
+        </li>
+      </ul>
     </AuthCard>
   );
 }

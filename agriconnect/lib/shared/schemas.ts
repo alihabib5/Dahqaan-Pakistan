@@ -21,6 +21,11 @@ export const RupeesSchema = z
   .max(1_000_000_000, 'Too large');
 
 const isoDate = z.iso.date('Use a date like 2027-01-31');
+/** A receipt: empty, or an https link (an uploaded receipt is its Google Drive link). */
+const receiptLink = z.union([
+  z.literal(''),
+  z.url({ protocol: /^https$/, error: 'Use an https:// link' }),
+]);
 const text = (max: number) => z.string().trim().max(max);
 
 export const DonationInputSchema = z.object({
@@ -32,6 +37,7 @@ export const DonationInputSchema = z.object({
   /** Required, except for cash, which gets a generated receipt number. */
   transactionId: text(80),
   notes: text(500),
+  receiptLink: receiptLink.default(''),
 });
 export type DonationInput = z.infer<typeof DonationInputSchema>;
 
@@ -40,10 +46,7 @@ export const ExpenseInputSchema = z.object({
   category: text(40).min(1, 'Pick a category'),
   description: text(300).min(1, 'Say what it was for'),
   amount: RupeesSchema,
-  receiptLink: z.union([
-    z.literal(''),
-    z.url({ protocol: /^https$/, error: 'Use an https:// link' }),
-  ]),
+  receiptLink,
 });
 export type ExpenseInput = z.infer<typeof ExpenseInputSchema>;
 
