@@ -2,3 +2,4 @@
 *.md
 # The portal README is the one exception.
 !/dahqaan-portal/README.md
+!/agriconnect/README.md

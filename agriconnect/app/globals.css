@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+
+/* Dahqaan Pakistan brand (CLAUDE.md). Sunflower never carries white text; Leaf is for shapes only. */
+@theme {
+  --color-primary: #064925;
+  --color-ground: #f6efdc;
+  --color-highlight: #f2b41d;
+  --color-secondary: #6b4423;
+  --color-leaf: #7fa650;
+  --color-ink: #17211b;
+  --color-surface: #fffdf7;
+  --color-rule: color-mix(in oklab, #17211b 14%, #f6efdc);
+  --color-muted: color-mix(in oklab, #17211b 70%, #f6efdc);
+  --color-danger: #a3261a;
+  --font-heading: var(--font-jost), system-ui, sans-serif;
+  --font-body: var(--font-source-sans), system-ui, sans-serif;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+body {
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  color: var(--color-primary);
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+:focus-visible {
+  outline: 3px solid var(--color-highlight);
+  outline-offset: 2px;
+}
