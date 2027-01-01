@@ -498,6 +498,9 @@ export class Workbook {
         name: name || found.name,
         firstSignIn: found.firstSignIn || at,
         lastSignIn: at,
+        // Sign-up does not prove who owns an email; Google does. A password set before approval may
+        // be a stranger's, so the owner sets a new one from the account page.
+        ...(found.approved ? {} : { passwordHash: '', mustChangePassword: false }),
       };
       await this.sheets.write(TABS.users.name, u.row, [this.userRow(u)], 'raw');
       this.forget(TABS.users);
@@ -601,7 +604,7 @@ export class Workbook {
   }
 
   /** The current password is needed unless the account has none yet (a Google account adding one). */
-  async changePassword(email: string, current: string, next: string): Promise<void> {
+  async changePassword(email: string, current: string, next: string): Promise<User> {
     const u = (await this.users(true)).find((x) => x.email === email);
     if (!u) throw new AppError('NOT_FOUND', 'User not found.');
     if (u.passwordHash && !(await checkPassword(current, u.passwordHash)))
@@ -612,6 +615,7 @@ export class Workbook {
     await this.sheets.write(TABS.users.name, u.row, [this.userRow(w)], 'raw');
     this.forget(TABS.users);
     await this.audit(email, 'password.changed', email, '');
+    return w;
   }
 
   /** An admin sets a one-time password for someone who forgot theirs; they choose a new one at sign-in. */

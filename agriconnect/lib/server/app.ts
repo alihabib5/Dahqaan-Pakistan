@@ -12,13 +12,13 @@ import { MemoryDrive } from './memory-drive';
 import { MemorySheets } from './memory-sheets';
 import { unseal } from './seal';
 import { allow } from './rate-limit';
-import { sign, verify } from './tokens';
+import { passwordMark, sign, verify } from './tokens';
 import { Workbook } from './workbook';
 
 export const SESSION_COOKIE = '__Host-ac_session';
 export const LOGIN_COOKIE = '__Host-ac_login';
 export const SESSION_SECONDS = 7 * 24 * 3600;
-const SessionSchema = z.object({ email: z.email() });
+const SessionSchema = z.object({ email: z.email(), mark: z.string() });
 export const LoginSchema = z.object({
   state: z.string(),
   nonce: z.string(),
@@ -82,13 +82,13 @@ export async function receiptStore(): Promise<ReceiptStore | null> {
 
 /** The signed-in person, re-read from the Users tab so role and approval changes apply at once. */
 export async function currentUser(): Promise<User | null> {
-  const s = verify(
-    (await cookies()).get(SESSION_COOKIE)?.value,
-    getEnv().SESSION_SECRET,
-    SessionSchema,
-  );
+  const secret = getEnv().SESSION_SECRET;
+  const s = verify((await cookies()).get(SESSION_COOKIE)?.value, secret, SessionSchema);
   if (!s) return null;
-  return (await workbook().users()).find((u) => u.email === s.email) ?? null;
+  const match = (users: User[]) =>
+    users.find((u) => u.email === s.email && passwordMark(u.passwordHash, secret) === s.mark);
+  // This server's copy can be a few seconds old, so look again before refusing a new session.
+  return match(await workbook().users()) ?? match(await workbook().users(true)) ?? null;
 }
 
 /** The branding from Settings; the defaults when the sheet cannot be read, so public pages still render. */
@@ -163,8 +163,10 @@ export async function publicRoute(
 }
 
 /** Starts a signed session for someone who has just proved who they are. */
-export async function startSession(email: string) {
-  (await cookies()).set(SESSION_COOKIE, sign({ email }, getEnv().SESSION_SECRET, SESSION_SECONDS), {
+export async function startSession(who: Pick<User, 'email' | 'passwordHash'>) {
+  const secret = getEnv().SESSION_SECRET;
+  const session = { email: who.email, mark: passwordMark(who.passwordHash, secret) };
+  (await cookies()).set(SESSION_COOKIE, sign(session, secret, SESSION_SECONDS), {
     httpOnly: true,
     secure: true,
     sameSite: 'lax',
