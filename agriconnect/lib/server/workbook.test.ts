@@ -208,6 +208,23 @@ describe('users and settings', () => {
     await wb.passwordSignIn('sana@x.org', 'second password');
   });
 
+  it('drops a password set before approval when the real owner signs in with Google', async () => {
+    await wb.signUp({ email: 'owner@x.org', name: 'Stranger', password: 'stranger-password' }, []);
+    await wb.upsertOnSignIn('boss@x.org', 'Boss', true);
+    const u = await wb.upsertOnSignIn('owner@x.org', 'Owner', false);
+    expect(u.passwordHash).toBe('');
+    await wb.updateUser('owner@x.org', { role: 'field', approved: true }, 'boss@x.org');
+    expect(await code(wb.passwordSignIn('owner@x.org', 'stranger-password'))).toBe('NOT_SIGNED_IN');
+  });
+
+  it('keeps the password of an approved person who also uses Google', async () => {
+    await wb.upsertOnSignIn('boss@x.org', 'Boss', true);
+    await wb.signUp({ email: 'both@x.org', name: 'Both', password: 'their-own-password' }, []);
+    await wb.updateUser('both@x.org', { role: 'field', approved: true }, 'boss@x.org');
+    await wb.upsertOnSignIn('both@x.org', 'Both', false);
+    expect(await code(wb.passwordSignIn('both@x.org', 'their-own-password'))).toBe('ok');
+  });
+
   it('lets an admin issue a one-time password that must be changed', async () => {
     await wb.upsertOnSignIn('boss@x.org', 'Boss', true);
     await wb.signUp({ email: 'sana@x.org', name: 'Sana', password: 'first password' }, []);

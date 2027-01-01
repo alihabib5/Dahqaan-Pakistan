@@ -4,8 +4,7 @@ import {
   logFailure,
   LOGIN_COOKIE,
   LoginSchema,
-  SESSION_COOKIE,
-  SESSION_SECONDS,
+  startSession,
   workbook,
 } from '@/lib/server/app';
 import { can } from '@/lib/shared/access';
@@ -13,7 +12,7 @@ import { currentUser } from '@/lib/server/app';
 import { getEnv } from '@/lib/server/env';
 import { seal } from '@/lib/server/seal';
 import { GoogleSignIn } from '@/lib/server/google-oauth';
-import { safeReturnTo, sign, verify } from '@/lib/server/tokens';
+import { safeReturnTo, verify } from '@/lib/server/tokens';
 
 export async function GET(req: Request) {
   const env = getEnv();
@@ -26,6 +25,7 @@ export async function GET(req: Request) {
   if (!login || !code || params.get('state') !== login.state) return fail();
   if (login.purpose === 'drive') return connectDrive(code, login.verifier, login.nonce);
   let email = '';
+  let user;
   try {
     const google = new GoogleSignIn(
       env.GOOGLE_CLIENT_ID,
@@ -34,11 +34,7 @@ export async function GET(req: Request) {
     );
     const id = await google.identity(code, login.verifier, login.nonce);
     email = id.email;
-    const user = await workbook().upsertOnSignIn(
-      id.email,
-      id.name,
-      env.ADMIN_EMAILS.includes(id.email),
-    );
+    user = await workbook().upsertOnSignIn(id.email, id.name, env.ADMIN_EMAILS.includes(id.email));
     await workbook().recordSignIn(
       id.email,
       user.approved ? 'signed in' : 'signed in, waiting for approval',
@@ -52,13 +48,7 @@ export async function GET(req: Request) {
         .catch(() => undefined);
     return fail();
   }
-  jar.set(SESSION_COOKIE, sign({ email }, env.SESSION_SECRET, SESSION_SECONDS), {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: SESSION_SECONDS,
-  });
+  await startSession(user);
   return Response.redirect(`${env.APP_ORIGIN}${safeReturnTo(login.returnTo)}`, 303);
 }
 

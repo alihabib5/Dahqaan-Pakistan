@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { allow } from './rate-limit';
-import { safeReturnTo, sign, verify } from './tokens';
+import { passwordMark, safeReturnTo, sign, verify } from './tokens';
 
 const S = 'x'.repeat(32);
 const E = z.object({ email: z.string() });
@@ -38,4 +38,14 @@ it('only returns to same-site paths', () => {
 it('rate limits within a window', () => {
   expect([1, 2, 3].map(() => allow('k', 2, 1000, 0))).toEqual([true, true, false]);
   expect(allow('k', 2, 1000, 2000)).toBe(true);
+});
+
+describe('passwordMark', () => {
+  it('changes with the password and does not reveal the stored hash', () => {
+    const a = passwordMark('scrypt$a', 'test-secret');
+    expect(a).toBe(passwordMark('scrypt$a', 'test-secret'));
+    expect(a).not.toBe(passwordMark('scrypt$b', 'test-secret'));
+    expect(a).not.toBe(passwordMark('', 'test-secret'));
+    expect(a).not.toContain('scrypt');
+  });
 });

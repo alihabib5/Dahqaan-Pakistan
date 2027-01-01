@@ -34,6 +34,10 @@ export function verify<T>(
   }
 }
 
+/** Ties a session to the password it began with: changing, resetting or dropping the password ends it. */
+export const passwordMark = (passwordHash: string, secret: string) =>
+  mac(`password-mark:${passwordHash}`, secret).slice(0, 22);
+
 const mac = (body: string, secret: string) =>
   createHmac('sha256', secret).update(body).digest('base64url');
 

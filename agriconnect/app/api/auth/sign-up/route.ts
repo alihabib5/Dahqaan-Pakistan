@@ -11,7 +11,6 @@ export const POST = (req: Request) =>
     if (!allow(`signup:${ip}`, 5, 60 * 60_000))
       throw new AppError('RATE_LIMITED', 'Too many new accounts from here. Try again later.');
     const s = validate(SignUpSchema, body);
-    await workbook().signUp(s, getEnv().ADMIN_EMAILS);
-    await startSession(s.email);
+    await startSession(await workbook().signUp(s, getEnv().ADMIN_EMAILS));
     return { next: '/waiting' };
   });

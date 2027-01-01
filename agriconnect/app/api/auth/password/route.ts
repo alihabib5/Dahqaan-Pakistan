@@ -12,7 +12,7 @@ export const POST = (req: Request) =>
     if (!allow(`pw:${s.email}`, 8, 15 * 60_000) || !allow(`pwip:${ip}`, 30, 15 * 60_000))
       throw new AppError('RATE_LIMITED', 'Too many tries. Wait 15 minutes and try again.');
     const u = await workbook().passwordSignIn(s.email, s.password);
-    await startSession(u.email);
+    await startSession(u);
     if (u.mustChangePassword) return { next: '/account?reason=reset' };
     return { next: u.approved ? safeReturnTo(s.returnTo) : '/waiting' };
   });
